@@ -30,7 +30,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -376,9 +375,9 @@ public class OrderService {
 	/**
 	 * Auto-cancels PENDING orders older than {@code app.orders.pending-expiry}, releasing their reserved stock, so
 	 * abandoned or fake anonymous orders cannot hold inventory indefinitely (run-2 lead 10). Each order is locked and
-	 * re-checked in its own transaction, so a confirmation racing the sweep is not clobbered.
+	 * re-checked in its own transaction, so a confirmation racing the sweep is not clobbered. Run on a timer by
+	 * {@link PendingOrderExpiryJob}, which exists only when {@code app.orders.expiry-sweep-enabled=true}.
 	 */
-	@Scheduled(fixedDelayString = "${app.orders.expiry-sweep-ms}")
 	public void expireStalePendingOrders() {
 		Instant cutoff = clock.instant().minus(pendingExpiry);
 		List<String> stale = orders.findCodesByStatusAndCreatedAtBefore(OrderStatus.PENDING, cutoff);

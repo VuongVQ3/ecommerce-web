@@ -5,7 +5,7 @@ Một Docker image duy nhất ([Dockerfile](../Dockerfile)): React được buil
 | Thành phần | Dịch vụ | Gói free |
 |---|---|---|
 | Web (frontend + API) | [Render](https://render.com) Web Service, Docker | 512 MB RAM. **Tự ngủ sau 15 phút không có truy cập**, lần mở đầu tiên sau đó mất khoảng 1 phút để khởi động |
-| PostgreSQL | [Neon](https://neon.tech) | 0.5 GB lưu trữ, không hết hạn |
+| PostgreSQL | [Neon](https://neon.tech) | 0.5 GB lưu trữ, không hết hạn. **Compute tính theo giờ chạy: 100 CU-giờ/tháng** (xem mục "Giữ Neon trong hạn mức") |
 
 ## 1. Tạo database trên Neon
 1. Đăng nhập neon.tech bằng GitHub → **Create project**, chọn region **Singapore** (gần Render Singapore).
@@ -28,8 +28,31 @@ Một Docker image duy nhất ([Dockerfile](../Dockerfile)): React được buil
 
 `JWT_SECRET` do Render tự sinh ngẫu nhiên, không nằm trong git.
 
-Render kiểm tra sức khoẻ service qua `GET /api/health` (public, trả `{"status":"UP"}` khi kết nối được database,
-503 khi không). Không có endpoint actuator nào được mở ra ngoài.
+Render kiểm tra sức khoẻ service qua `GET /api/health` (public, trả chữ `ok`, **không truy vấn database**). Không có
+endpoint actuator nào được mở ra ngoài.
+
+## 3. Giữ Neon trong hạn mức (gói free)
+Neon tính compute theo **số giờ compute chạy** (100 CU-giờ/tháng), và chỉ tự tắt compute sau vài phút không còn
+kết nối nào. Một compute chạy 24/7 tiêu khoảng 180 CU-giờ/tháng ở mức 0.25 CU, nên sẽ hết hạn mức giữa tháng. Vì vậy
+ứng dụng chỉ chạm database khi có người dùng thật:
+
+- **Giữ Render thức bằng UptimeRobot** (monitor HTTP, 5 phút một lần) ping đúng
+  `https://<tên miền>/api/health`. Endpoint này không truy vấn database. **Không ping trang chủ, `/api/products`,
+  `/sitemap.xml` hay trang sản phẩm**: các trang đó đọc database và sẽ giữ Neon thức suốt ngày.
+- **Tự huỷ đơn PENDING quá hạn đang TẮT** (`app.orders.expiry-sweep-enabled=false`): trước đây chạy 15 phút một lần,
+  đủ để Neon không bao giờ tắt. Chủ shop tự xác nhận hoặc huỷ đơn và quản lý kho trong trang admin. Giới hạn 10 đơn
+  chờ trên mỗi số điện thoại vẫn giữ nguyên.
+  - Bật lại: trên Render đặt biến `APP_ORDERS_EXPIRY_SWEEP_ENABLED=true` rồi deploy lại. Đơn chờ quá 7 ngày
+    (`app.orders.pending-expiry=PT168H`) sẽ bị huỷ và trả lại hàng giữ chỗ; tác vụ chạy 15 phút một lần
+    (`app.orders.expiry-sweep-ms`), nên khi bật thì Neon sẽ lại chạy gần như liên tục.
+- **Không giữ kết nối thừa:** HikariCP `minimum-idle=0`, `idle-timeout=60000`, `keepalive-time=0`, tối đa 5 kết nối
+  (`DB_POOL_SIZE`). Không có request thì sau khoảng 1–2 phút không còn kết nối nào, Neon tắt compute sau thời gian
+  chờ của nó (mặc định 5 phút). Request đầu tiên sau đó chậm thêm khoảng 1 giây để Neon khởi động lại.
+- **Trang admin** hỏi đơn mới 2 phút một lần, chỉ khi tab đang hiện và có người thao tác trong 10 phút gần nhất; để
+  trang admin mở qua đêm thì không còn truy vấn nào.
+- **Tác vụ định kỳ còn lại** chạy mỗi ngày một lần lúc ít người dùng (giờ Việt Nam): xoá log đăng nhập cũ và tài khoản
+  không hoạt động (03:30, `app.retention.cron`), xoá link xem trước bài viết hết hạn (04:15, `cms.preview.cleanup-cron`).
+  Mỗi lần đánh thức Neon khoảng 5 phút.
 
 ### SEO và file tĩnh
 - `/robots.txt` và `/sitemap.xml` (trang chủ, `/san-pham`, các danh mục `/danh-muc/{slug}`, mọi sản phẩm đang bán,

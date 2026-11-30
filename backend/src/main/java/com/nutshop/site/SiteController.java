@@ -1,10 +1,7 @@
 package com.nutshop.site;
 
 import com.nutshop.cart.CartProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,7 +20,6 @@ import java.util.Map;
 @RestController
 public class SiteController {
 
-	private static final Logger log = LoggerFactory.getLogger(SiteController.class);
 	private static final Duration SITEMAP_TTL = Duration.ofHours(1);
 	private static final MediaType XML_UTF8 = MediaType.parseMediaType("application/xml;charset=UTF-8");
 	private static final MediaType TEXT_UTF8 = MediaType.parseMediaType("text/plain;charset=UTF-8");
@@ -43,19 +39,14 @@ public class SiteController {
 		this.clock = clock;
 	}
 
-	/** For the hosting platform's health check: UP only when the database answers. */
+	/**
+	 * For Render's health check and the uptime monitor that keeps the service awake: "ok" as long as the app answers.
+	 * It never touches the database, so pinging it every few minutes lets Neon suspend its compute while nobody uses
+	 * the site (the free plan bills the hours it runs). Says nothing else about the server.
+	 */
 	@GetMapping("/api/health")
-	public ResponseEntity<Map<String, String>> health() {
-		try {
-			jdbc.queryForObject("SELECT 1", Integer.class);
-			return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("status", "UP"));
-		}
-		catch (RuntimeException ex) {
-			log.warn("Health check: database unavailable ({})", ex.getMessage());
-			return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-				.cacheControl(CacheControl.noStore())
-				.body(Map.of("status", "DOWN"));
-		}
+	public ResponseEntity<String> health() {
+		return ResponseEntity.ok().contentType(TEXT_UTF8).cacheControl(CacheControl.noStore()).body("ok");
 	}
 
 	/**

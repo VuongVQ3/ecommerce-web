@@ -1,8 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { adminApi, type OrderSummary } from '../lib/adminApi'
 
-/** How often the back office asks for the order summary while its tab is visible */
-export const POLL_MS = 20_000
+/**
+ * How often the back office asks for the order summary while its tab is visible and someone is using it. Each ask
+ * wakes the database (Neon bills the hours its compute runs), so not more often than every 2 minutes.
+ */
+export const POLL_MS = 120_000
+
+/** No click, key, scroll or pointer move for this long: the page is left open unattended and stops asking */
+export const IDLE_MS = 10 * 60_000
+
+/** What counts as someone using the page again */
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const
 
 /**
  * The toast for new orders: one order (or a count that did not grow by more, e.g. one came in and one was confirmed)
@@ -18,10 +27,11 @@ const isOlder = (next: OrderSummary, previous: OrderSummary) =>
   !!previous.latestCreatedAt && !!next.latestCreatedAt && Date.parse(next.latestCreatedAt) < Date.parse(previous.latestCreatedAt)
 
 /**
- * Polls GET /api/admin/orders/summary every 20 s, only while the tab is visible, and once more as soon as it is shown
- * again. `onNewOrder` runs when the newest order changes (never on the first answer), with the previous answer to
- * tell how many came in. Errors are silent: the next poll retries. Stops on unmount (leaving the back office, signing
- * out).
+ * Polls GET /api/admin/orders/summary every 2 minutes, only while the tab is visible and someone used the page in the
+ * last 10 minutes; asks again at once when the tab is shown again or someone comes back after being idle, so a back
+ * office left open overnight lets the database sleep. `onNewOrder` runs when the newest order changes (never on the
+ * first answer), with the previous answer to tell how many came in. Errors are silent: the next poll retries. Stops
+ * on unmount (leaving the back office, signing out).
  */
 export function useNewOrderPolling(onNewOrder: (summary: OrderSummary, previous: OrderSummary) => void, intervalMs = POLL_MS) {
   const [summary, setSummary] = useState<OrderSummary | null>(null)
@@ -32,9 +42,12 @@ export function useNewOrderPolling(onNewOrder: (summary: OrderSummary, previous:
     notify.current = onNewOrder
   }, [onNewOrder])
   const inFlight = useRef<AbortController | null>(null)
+  // Set on mount (an effect, not during render) and on every interaction
+  const lastActivity = useRef(0)
 
   const poll = useCallback(async () => {
     if (document.visibilityState !== 'visible' || inFlight.current) return
+    if (Date.now() - lastActivity.current > IDLE_MS) return
     const controller = new AbortController()
     inFlight.current = controller
     try {
@@ -54,17 +67,26 @@ export function useNewOrderPolling(onNewOrder: (summary: OrderSummary, previous:
   }, [])
 
   useEffect(() => {
+    lastActivity.current = Date.now()
     // First answer right away (from a task, not inside the effect), then every intervalMs
     const first = window.setTimeout(() => void poll(), 0)
     const timer = window.setInterval(() => void poll(), intervalMs)
     const onVisible = () => {
       if (document.visibilityState === 'visible') void poll()
     }
+    const onActivity = () => {
+      const wasIdle = Date.now() - lastActivity.current > IDLE_MS
+      lastActivity.current = Date.now()
+      // Back after a while: the polls were skipped meanwhile, so ask now rather than at the next tick
+      if (wasIdle) void poll()
+    }
     document.addEventListener('visibilitychange', onVisible)
+    for (const type of ACTIVITY_EVENTS) window.addEventListener(type, onActivity, { passive: true, capture: true })
     return () => {
       window.clearTimeout(first)
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onActivity, { capture: true })
       inFlight.current?.abort()
       inFlight.current = null
     }

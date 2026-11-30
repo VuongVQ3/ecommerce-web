@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { adminApi, type OrderSummary } from '../lib/adminApi'
-import { newOrderToast, playNewOrderSound, POLL_MS, useNewOrderPolling, useOrderSoundSetting } from './newOrders'
+import { IDLE_MS, newOrderToast, playNewOrderSound, POLL_MS, useNewOrderPolling, useOrderSoundSetting } from './newOrders'
 
 const summary = (latestOrderCode: string | null, pendingCount = 1): OrderSummary => ({
   pendingCount,
@@ -33,7 +33,7 @@ afterEach(() => {
 const tick = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 describe('useNewOrderPolling', () => {
-  it('asks at once, then every 20 s; only a change of the newest order counts as new (not the first answer)', async () => {
+  it('asks at once, then every 2 min; only a change of the newest order counts as new (not the first answer)', async () => {
     const poll = vi
       .spyOn(adminApi, 'orderSummary')
       .mockResolvedValueOnce(summary('HL1', 2))
@@ -92,6 +92,45 @@ describe('useNewOrderPolling', () => {
     setVisibility('visible')
     await tick()
     expect(poll).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks every 2 minutes, not more often', async () => {
+    expect(POLL_MS).toBe(120_000)
+    const poll = vi.spyOn(adminApi, 'orderSummary').mockResolvedValue(summary('HL1'))
+    renderHook(() => useNewOrderPolling(vi.fn()))
+    await tick()
+    await tick(POLL_MS - 1000)
+    expect(poll).toHaveBeenCalledTimes(1)
+    await tick(1000)
+    expect(poll).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops asking after 10 minutes without any interaction, and asks at once when someone comes back', async () => {
+    const poll = vi.spyOn(adminApi, 'orderSummary').mockResolvedValue(summary('HL1'))
+    renderHook(() => useNewOrderPolling(vi.fn()))
+    await tick()
+    // Used for a while: a key press at 4 min keeps it going past the 10 minutes after opening
+    await tick(4 * 60_000)
+    window.dispatchEvent(new KeyboardEvent('keydown'))
+    await tick(IDLE_MS)
+    const whileUsed = poll.mock.calls.length
+    expect(whileUsed).toBe(1 + Math.floor((4 * 60_000 + IDLE_MS) / POLL_MS))
+
+    // Left open overnight: no more asks
+    await tick(8 * 60 * 60_000)
+    expect(poll).toHaveBeenCalledTimes(whileUsed)
+
+    // Someone moves the mouse: asked right away, then every 2 minutes again
+    window.dispatchEvent(new Event('pointermove'))
+    await tick()
+    expect(poll).toHaveBeenCalledTimes(whileUsed + 1)
+    await tick(POLL_MS)
+    expect(poll).toHaveBeenCalledTimes(whileUsed + 2)
+    // Interactions while active do not add asks
+    window.dispatchEvent(new Event('pointerdown'))
+    window.dispatchEvent(new Event('wheel'))
+    await tick()
+    expect(poll).toHaveBeenCalledTimes(whileUsed + 2)
   })
 
   it('stays quiet on errors and tries again at the next tick', async () => {
