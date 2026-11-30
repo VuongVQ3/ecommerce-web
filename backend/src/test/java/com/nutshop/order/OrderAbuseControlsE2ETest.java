@@ -105,18 +105,22 @@ class OrderAbuseControlsE2ETest {
 			.andExpect(jsonPath("$.items[0].slug").value(org.hamcrest.Matchers.nullValue()));
 	}
 
-	// Lead 10: a PENDING order older than the expiry window is auto-cancelled and its reserved stock is released.
+	// Lead 10: a PENDING order older than the expiry window (7 days) is auto-cancelled and its reserved stock is released.
+	// The timer is off by default (PendingOrderExpiryJobTest); the sweep is called directly here.
 	@Test
 	void stalePendingOrdersAreCancelledAndStockReleased() throws Exception {
 		long id = product("Stock Holder", true, 5);
 		String code = place(id, 2, "0912345678", "");
 		assertThat(reserved(id)).isEqualTo(2);
 
-		jdbc.update("UPDATE orders SET created_at = now() - interval '2 days' WHERE code = ?", code);
+		String young = place(id, 1, "0912345679", "");
+		jdbc.update("UPDATE orders SET created_at = now() - interval '6 days' WHERE code = ?", young);
+		jdbc.update("UPDATE orders SET created_at = now() - interval '8 days' WHERE code = ?", code);
 		orderService.expireStalePendingOrders();
 
 		assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE code = ?", String.class, code)).isEqualTo("CANCELLED");
-		assertThat(reserved(id)).as("reserved stock released on auto-cancel").isEqualTo(0);
+		assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE code = ?", String.class, young)).isEqualTo("PENDING");
+		assertThat(reserved(id)).as("reserved stock released on auto-cancel").isEqualTo(1);
 	}
 
 	// Leads 11/12: a Turnstile token is optional, but when present it is verified and can block the order.

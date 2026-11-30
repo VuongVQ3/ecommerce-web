@@ -244,8 +244,9 @@ class SiteE2ETest {
 	}
 
 	@Test
-	void healthIsPublicAndChecksTheDatabase() throws Exception {
-		mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+	void healthIsPublicAndSaysOnlyOk() throws Exception {
+		mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(content().string("ok"))
+			.andExpect(header().string("Cache-Control", "no-store"));
 		mvc.perform(head("/api/health")).andExpect(status().isOk());
 		mvc.perform(get("/api/site")).andExpect(status().isOk()).andExpect(jsonPath("$.business").isMap())
 			.andExpect(jsonPath("$.contact").isMap())
