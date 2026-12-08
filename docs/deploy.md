@@ -55,6 +55,10 @@ kết nối nào. Một compute chạy 24/7 tiêu khoảng 180 CU-giờ/tháng �
   Mỗi lần đánh thức Neon khoảng 5 phút.
 
 ### SEO và file tĩnh
+- Địa chỉ riêng của Render (`*.onrender.com`) chuyển hẳn về `SITE_URL`, giữ nguyên đường dẫn và query
+  (`CanonicalHostFilter`: 301 cho GET/HEAD, 308 cho các method khác), để Google chỉ thấy một site. Trừ
+  `/api/health`, vì health check của Render và UptimeRobot có thể gọi qua địa chỉ đó. Không làm gì nếu chính
+  `SITE_URL` là địa chỉ onrender.
 - `/robots.txt` và `/sitemap.xml` (trang chủ, `/san-pham`, các danh mục `/danh-muc/{slug}`, mọi sản phẩm đang bán,
   các trang chính sách) được sinh từ database; sitemap cache 1 giờ.
 - Mỗi trang HTML được server chèn sẵn title, description, canonical, Open Graph và JSON-LD (sản phẩm), nên
