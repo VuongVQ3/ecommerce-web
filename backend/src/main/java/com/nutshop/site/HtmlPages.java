@@ -3,6 +3,7 @@ package com.nutshop.site;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 /**
  * Serves the React app's index.html with a &lt;head&gt; written for the requested page, so crawlers and link previews
@@ -91,6 +93,23 @@ public class HtmlPages {
 
 	public ResponseEntity<String> notFound(String path) {
 		return render(meta.notFound(path), HttpStatus.NOT_FOUND);
+	}
+
+	/** A page to keep in {@link PublicPageCache}; same HTML as {@link #render(PageMeta, HttpStatus, String, Object)}. */
+	PublicPageCache.Page page(PageMeta page, HttpStatus status, String body, Object initialData, Instant validUntil) {
+		return PublicPageCache.Page.html(status, html(page, body, initialData), validUntil);
+	}
+
+	PublicPageCache.Page notFoundPage(String path) {
+		return page(meta.notFound(path), HttpStatus.NOT_FOUND, "", null, null);
+	}
+
+	/** A cached page as a response: the usual HTML headers, or the permanent redirect it recorded. */
+	ResponseEntity<String> respond(PublicPageCache.Page page) {
+		if (page.location() != null) {
+			return ResponseEntity.status(page.status()).header(HttpHeaders.LOCATION, page.location()).build();
+		}
+		return ResponseEntity.status(page.status()).contentType(HTML_UTF8).cacheControl(CacheControl.noCache()).body(page.html());
 	}
 
 	String html(PageMeta page) {

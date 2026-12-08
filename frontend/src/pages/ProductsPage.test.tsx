@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { api, ApiError, type Page, type ProductSummary } from '../lib/api'
+import { resetInitialData } from '../lib/initialData'
 import ProductsPage from './ProductsPage'
 
 vi.mock('../cart/CartContext', () => ({ useCart: () => ({ addItem: vi.fn(), openDrawer: vi.fn(), getQuantity: () => 0, setQuantity: vi.fn() }) }))
@@ -95,5 +96,30 @@ describe('ProductsPage', () => {
 
     render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/danh-muc/khong-co'] })} />)
     expect(await screen.findByText('Không tìm thấy trang')).toBeTruthy()
+  })
+})
+
+// Last: it fills the module's results cache for /san-pham
+describe('ProductsPage: first load', () => {
+  it('shows the first page the server embedded at once and still asks for a fresh one', async () => {
+    // Earlier tests mounted the page, which marks the embedded data as used
+    resetInitialData()
+    const script = document.createElement('script')
+    script.type = 'application/json'
+    script.id = 'initial-data'
+    script.textContent = JSON.stringify({
+      type: 'productList',
+      slug: '',
+      data: { products: page([product(7, 'Hạt dẻ cười', 'hat-de-cuoi')]), categories: [{ id: 1, name: 'Hạt dinh dưỡng', slug: 'hat-dinh-duong', productCount: 1 }] },
+    })
+    document.head.append(script)
+    vi.spyOn(api, 'categories').mockImplementation(() => new Promise(() => {}))
+    const products = vi.spyOn(api, 'products').mockImplementation(() => new Promise(() => {}))
+    const router = createMemoryRouter([{ path: '/san-pham', element: <ProductsPage /> }], { initialEntries: ['/san-pham'] })
+    render(<RouterProvider router={router} />)
+    expect(screen.getByRole('link', { name: /Hạt dẻ cười/ })).toBeTruthy()
+    expect(products).toHaveBeenCalledWith(expect.objectContaining({ category: '', page: 0, size: 12 }), expect.anything())
+    script.remove()
+    resetInitialData()
   })
 })

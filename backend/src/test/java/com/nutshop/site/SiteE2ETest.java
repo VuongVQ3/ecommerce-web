@@ -96,6 +96,69 @@ class SiteE2ETest {
 	}
 
 	@Test
+	void productPageCarriesItsTextForCrawlersWithoutJavaScript() throws Exception {
+		String slug = "mac-ca-" + UUID.randomUUID();
+		long id = productOnSale("Mắc ca thử", slug);
+		jdbc.update("""
+				UPDATE products SET origin = 'Đắk Lắk', short_description = 'Mắc ca nứt vỏ sẵn.', image_url = ?,
+				    description = E'Giới thiệu:\nHạt to, béo.\n\nBảo quản:\nNơi khô ráo.' WHERE id = ?""",
+				"https://res.cloudinary.com/demo/image/upload/v1/mac-ca.jpg", id);
+		try {
+			String page = html("/san-pham/" + slug);
+			String root = page.substring(page.indexOf("<div id=\"root\">"));
+			assertThat(root).contains("<h1>Mắc ca thử</h1>")
+				.contains("<strong>189.000₫</strong>")
+				.contains("<dt>Khối lượng</dt><dd>500g</dd>")
+				.contains("<dt>Xuất xứ</dt><dd>Đắk Lắk</dd>")
+				.contains("<p class=\"ssr-lead\">Mắc ca nứt vỏ sẵn.</p>")
+				.contains("<h2>Giới thiệu</h2><p>Hạt to, béo.</p>")
+				.contains("<h2>Bảo quản</h2><p>Nơi khô ráo.</p>")
+				.contains("alt=\"Mắc ca thử\"")
+				.contains("src=\"https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_800/v1/mac-ca.jpg\"")
+				.contains("<a href=\"/danh-muc/hat-dinh-duong\">Hạt dinh dưỡng</a>");
+			// The app starts from the same product (initial data), so nothing jumps
+			assertThat(page).contains("<script type=\"application/json\" id=\"initial-data\">").contains("\"type\":\"product\"").contains("\"slug\":\"" + slug + "\"");
+		}
+		finally {
+			jdbc.update("DELETE FROM products WHERE id = ?", id);
+		}
+	}
+
+	@Test
+	void aWeightAlreadyInTheNameIsNotRepeatedInTheTitle() throws Exception {
+		String slug = "mac-ca-" + UUID.randomUUID();
+		long id = productOnSale("Mắc ca 500g", slug);
+		try {
+			assertThat(html("/san-pham/" + slug)).contains("<title>Mắc ca 500g – 189.000₫ | Hạt Lành</title>")
+				.doesNotContain("500g 500g");
+		}
+		finally {
+			jdbc.update("DELETE FROM products WHERE id = ?", id);
+		}
+	}
+
+	@Test
+	void categoryPageAndProductListLinkToEveryProduct() throws Exception {
+		String slug = "mac-ca-" + UUID.randomUUID();
+		long id = productOnSale("Mắc ca liệt kê", slug);
+		try {
+			for (String path : new String[] { "/danh-muc/hat-dinh-duong", "/san-pham" }) {
+				String page = html(path);
+				String root = page.substring(page.indexOf("<div id=\"root\">"));
+				assertThat(root).as(path).contains("<a href=\"/san-pham/" + slug + "\">Mắc ca liệt kê</a>")
+					.contains("<strong>189.000₫</strong> / 500g")
+					.contains("<a href=\"/danh-muc/hat-dinh-duong\">Hạt dinh dưỡng</a>");
+				assertThat(page).as(path).contains("\"type\":\"productList\"").contains("\"size\":12");
+			}
+			assertThat(html("/danh-muc/hat-dinh-duong")).contains("<h1>Hạt dinh dưỡng</h1>");
+			assertThat(html("/san-pham")).contains("<h1>Tất cả sản phẩm</h1>");
+		}
+		finally {
+			jdbc.update("DELETE FROM products WHERE id = ?", id);
+		}
+	}
+
+	@Test
 	void productMetaDescriptionIsTheShortDescriptionOrTheFirstParagraph() throws Exception {
 		String slug = "mac-ca-" + UUID.randomUUID();
 		long id = productOnSale("Mắc ca thử", slug);
@@ -140,8 +203,11 @@ class SiteE2ETest {
 				.doesNotContain("<b>đậm</b>")
 				.contains("Hạt &lt;script&gt;alert(1)&lt;/script&gt; &quot;x&quot; &amp; y")
 				.contains("\\u003cscript\\u003ealert(1)\\u003c/script\\u003e");
-			// Exactly the JSON-LD script elements close; the description's "</script>" did not break out
-			assertThat(page.split("</script>", -1).length - 1).isEqualTo(2);
+			// Exactly the JSON-LD and initial-data script elements close; the description's "</script>" did not break out
+			assertThat(page.split("</script>", -1).length - 1).isEqualTo(3);
+			// The text for crawlers is escaped too
+			assertThat(page).contains("<h1>Hạt &lt;script&gt;alert(1)&lt;/script&gt; &quot;x&quot; &amp; y</h1>")
+				.contains("Mô tả &lt;b&gt;đậm&lt;/b&gt; &amp; &quot;trích dẫn&quot; &lt;/script&gt;");
 		}
 		finally {
 			jdbc.update("DELETE FROM products WHERE id = ?", id);
@@ -213,6 +279,18 @@ class SiteE2ETest {
 			.andExpect(content().string(containsString("Disallow: /tai-khoan")))
 			.andExpect(content().string(containsString("Disallow: /thanh-toan")))
 			.andExpect(content().string(containsString("Disallow: /api/")))
+			// The public APIs the storefront pages load are open to crawlers (Googlebot renders with JavaScript)
+			.andExpect(content().string(containsString("Allow: /api/products\n")))
+			.andExpect(content().string(containsString("Allow: /api/categories\n")))
+			.andExpect(content().string(containsString("Allow: /api/site\n")))
+			.andExpect(content().string(containsString("Allow: /api/blog\n")))
+			.andExpect(content().string(containsString("Allow: /api/content/pages\n")))
+			// ... the private ones are not
+			.andExpect(content().string(containsString("Disallow: /api/auth/\n")))
+			.andExpect(content().string(containsString("Disallow: /api/cart\n")))
+			.andExpect(content().string(containsString("Disallow: /api/orders\n")))
+			.andExpect(content().string(containsString("Disallow: /api/admin/\n")))
+			.andExpect(content().string(containsString("Disallow: /api/content/preview/\n")))
 			.andExpect(content().string(containsString("Sitemap: http://localhost:8080/sitemap.xml")));
 
 		String slug = "an-" + UUID.randomUUID();

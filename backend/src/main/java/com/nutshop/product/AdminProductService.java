@@ -7,6 +7,7 @@ import com.nutshop.common.Slugs;
 import com.nutshop.media.ImageStorage;
 import com.nutshop.media.ImageStorage.StoredImage;
 import com.nutshop.media.ImageTypes;
+import com.nutshop.site.PublicPageCache;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,6 +97,7 @@ public class AdminProductService {
 	private final ProductSlugHistory slugHistory;
 	private final CategorySlugHistory categorySlugHistory;
 	private final JdbcTemplate jdbc;
+	private final PublicPageCache publicPages;
 
 	public static final String PRICE_REQUIRED = "PRICE_REQUIRED";
 	public static final String PRICE_REQUIRED_MESSAGE = "Nhập giá bán trước khi hiện sản phẩm";
@@ -103,7 +105,8 @@ public class AdminProductService {
 	public AdminProductService(ProductRepository products, CategoryRepository categories,
 			ProductImageRepository images, ImageStorage storage, AuditLog audit, PlatformTransactionManager txManager,
 			PromotionService promotions, ProductSlugHistory slugHistory, CategorySlugHistory categorySlugHistory,
-			JdbcTemplate jdbc) {
+			JdbcTemplate jdbc, PublicPageCache publicPages) {
+		this.publicPages = publicPages;
 		this.categorySlugHistory = categorySlugHistory;
 		this.jdbc = jdbc;
 		this.promotions = promotions;
@@ -307,6 +310,8 @@ public class AdminProductService {
 		}
 		if (!changed.isEmpty()) {
 			jdbc.batchUpdate("UPDATE products SET sort_order = ? WHERE id = ?", changed);
+			// A plain SQL update: the entity listener does not see it, and the category pages list in this order
+			publicPages.evictAll();
 		}
 		Product product = products.findById(id).orElseThrow(AdminProductService::productNotFound);
 		if (to != from) {

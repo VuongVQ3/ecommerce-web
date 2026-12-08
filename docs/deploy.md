@@ -59,6 +59,13 @@ kết nối nào. Một compute chạy 24/7 tiêu khoảng 180 CU-giờ/tháng �
   các trang chính sách) được sinh từ database; sitemap cache 1 giờ.
 - Mỗi trang HTML được server chèn sẵn title, description, canonical, Open Graph và JSON-LD (sản phẩm), nên
   công cụ tìm kiếm và link preview không cần chạy JavaScript. Đường dẫn không tồn tại, sản phẩm ẩn → mã 404 thật.
+- Trang sản phẩm, danh mục, `/san-pham` và blog còn có **nội dung thật trong `#root`** (tên, ảnh, giá, mô tả, xuất xứ,
+  khối lượng; danh sách link tới từng sản phẩm), đọc được bằng `curl`. React thay khối này khi chạy, bắt đầu từ cùng
+  dữ liệu (`initial-data`) nên không nháy. Các trang này được giữ trong bộ nhớ 15 phút (`app.public-pages.ttl`) và
+  xoá ngay khi admin sửa sản phẩm, danh mục, khuyến mại hoặc blog; bot đọc lại trang không đánh thức Neon.
+- `robots.txt` cho phép các API công khai mà trang cần để render (`/api/products`, `/api/categories`, `/api/site`,
+  `/api/blog`, `/api/content/pages|menu|fragments`), vẫn chặn `/api/auth`, `/api/cart`, `/api/orders`, `/api/admin`,
+  `/api/author`, bản xem trước CMS và các API khác.
 - Bundle trong `/assets` có hash trong tên, cache 1 năm; được nén sẵn brotli/gzip lúc build. HTML không cache.
 - Header bảo mật: Content-Security-Policy (cho phép Google Fonts, Cloudinary, Turnstile, Google Sign-In),
   `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`. Thêm dịch vụ bên ngoài mới (ví dụ Google

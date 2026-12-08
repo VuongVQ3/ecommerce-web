@@ -7,6 +7,8 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "products")
+// Public pages show it: changes empty their cache
+@EntityListeners(com.nutshop.site.CatalogChangeListener.class)
 public class Product {
 
 	@Id

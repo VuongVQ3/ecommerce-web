@@ -2,6 +2,7 @@ package com.nutshop.product;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -13,6 +14,8 @@ import java.util.UUID;
 /** A sale price for one product between startsAt (inclusive) and endsAt (exclusive). */
 @Entity
 @Table(name = "product_promotions")
+// Public pages show the sale price: changes empty their cache
+@EntityListeners(com.nutshop.site.CatalogChangeListener.class)
 public class ProductPromotion {
 
 	public enum Status {

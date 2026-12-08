@@ -8,6 +8,8 @@ import java.util.UUID;
 /** An image stored on Cloudinary. At most 5 per product; at most one primary (unique partial index). */
 @Entity
 @Table(name = "product_images")
+// Public pages show it: changes empty their cache
+@EntityListeners(com.nutshop.site.CatalogChangeListener.class)
 public class ProductImage {
 
 	@Id
