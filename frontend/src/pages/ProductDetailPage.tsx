@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ErrorMessage, Spinner } from '../components/Feedback'
 import ProductCard from '../components/ProductCard'
@@ -7,7 +7,8 @@ import { AddToCartControl, LabelInfo, NutritionTable, ProductPrice, StockBadge }
 import ProductImageSlider from '../components/ProductImageSlider'
 import QuickViewHost from '../components/QuickView'
 import { api, ApiError, type ProductDetail } from '../lib/api'
-import { formatPrice, formatWeight } from '../lib/format'
+import { formatPrice, nameWithWeight } from '../lib/format'
+import { consumeInitialData, peekInitialData } from '../lib/initialData'
 import { PURCHASE_PROMISES } from '../lib/promises'
 import { useAsync } from '../lib/useAsync'
 import { BRAND, usePageMeta } from '../lib/usePageMeta'
@@ -67,7 +68,12 @@ function RelatedProducts({ product }: { product: ProductDetail }) {
 
 export default function ProductDetailPage() {
   const { slug = '' } = useParams()
-  const { data: product, error, reload } = useAsync((signal) => api.product(slug, signal), [slug])
+  // The server embeds the product on the first load: shown at once, while the request below refreshes price and stock
+  const [initial] = useState(() => peekInitialData<ProductDetail>('product', slug))
+  useEffect(() => consumeInitialData(), [])
+  const fromServer = initial?.slug === slug ? initial : null
+  const { data: remote, error, reload } = useAsync((signal) => api.product(slug, signal), [slug])
+  const product = remote ?? fromServer ?? undefined
   const navigate = useNavigate()
   const location = useLocation()
   // Old address of a renamed product: move to the current one without a history entry
@@ -79,13 +85,14 @@ export default function ProductDetailPage() {
   }, [redirectTo, slug, navigate, location.search, location.hash])
   const current = product?.slug === slug ? product : null
   usePageMeta(
-    current && `${current.name} ${formatWeight(current.weightGrams)} – ${formatPrice(current.price)} | ${BRAND}`,
+    current && `${nameWithWeight(current.name, current.weightGrams)} – ${formatPrice(current.price)} | ${BRAND}`,
     // Same as the server-rendered tag: typed, or derived from the description (≤ 160 characters)
     current?.shortDescription,
   )
 
   if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
-  if (error) {
+  // A failed refresh keeps showing what the server sent
+  if (error && !fromServer) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-10">
         <ErrorMessage message={error.message} onRetry={reload} />

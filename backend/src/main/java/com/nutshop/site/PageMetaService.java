@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** Titles, descriptions and structured data per route, shared by server rendering and the sitemap. */
 @Service
@@ -96,7 +97,7 @@ public class PageMetaService {
 	 */
 	public PageMeta product(Product p, List<ProductImage> images, PricingService.Price current) {
 		String path = "/san-pham/" + p.getSlug();
-		String title = p.getName() + " " + weight(p.getWeightGrams()) + " – " + price(current.price()) + " | " + BRAND;
+		String title = nameWithWeight(p.getName(), p.getWeightGrams()) + " – " + price(current.price()) + " | " + BRAND;
 		List<String> imageUrls = images.stream().map(i -> ogImage(i.getUrl())).toList();
 		if (imageUrls.isEmpty() && p.getImageUrl() != null) {
 			imageUrls = List.of(ogImage(p.getImageUrl()));
@@ -235,7 +236,25 @@ public class PageMetaService {
 		return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(vnd) + "₫";
 	}
 
-	static String weight(int grams) {
+	/** A weight written in a name: "500g", "500 g", "1kg", "1,5 kg", "250gr", "100 gram" (not "5 gói"). */
+	private static final Pattern WEIGHT_IN_NAME = Pattern.compile("\\d+(?:[.,]\\d+)?\\s*(?:kg|gr|gram|gam|g)(?!\\w)",
+			Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
+
+	/**
+	 * "Hạnh nhân sấy 500g" for a name without a weight; the name as is when it already has one ("Mắc ca 500g"
+	 * never becomes "Mắc ca 500g 500g"). Same rule as frontend/src/lib/format.ts nameWithWeight.
+	 */
+	public static String nameWithWeight(String name, Integer grams) {
+		if (grams == null || grams <= 0 || WEIGHT_IN_NAME.matcher(name).find()) {
+			return name;
+		}
+		return name + " " + weight(grams);
+	}
+
+	static String weight(Integer grams) {
+		if (grams == null || grams <= 0) {
+			return "";
+		}
 		if (grams < 1000) {
 			return grams + "g";
 		}

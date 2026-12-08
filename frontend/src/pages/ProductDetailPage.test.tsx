@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, type Page, type ProductDetail, type ProductSummary } from '../lib/api'
+import { resetInitialData } from '../lib/initialData'
 import ProductDetailPage from './ProductDetailPage'
 
 vi.mock('../cart/CartContext', () => ({
@@ -73,7 +74,18 @@ const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  document.getElementById('initial-data')?.remove()
+  resetInitialData()
 })
+
+/** What PageController writes into the page on the first load */
+function embed(product: ProductDetail) {
+  const script = document.createElement('script')
+  script.type = 'application/json'
+  script.id = 'initial-data'
+  script.textContent = JSON.stringify({ type: 'product', slug: product.slug, data: product })
+  document.head.append(script)
+}
 
 describe('ProductDetailPage', () => {
   it('puts the nutrition table after "Thêm vào giỏ hàng" and the promises, then up to four related products', async () => {
@@ -126,5 +138,27 @@ describe('ProductDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Giá trị dinh dưỡng' })).toBeNull()
     await waitFor(() => expect(api.products).toHaveBeenCalled())
     expect(screen.queryByRole('region', { name: 'Sản phẩm liên quan' })).toBeNull()
+  })
+})
+
+describe('ProductDetailPage: first load', () => {
+  it('shows the product the server embedded at once, then the fresh price from the API', async () => {
+    const embedded = detail({ name: 'Mắc ca 500g', price: 200_000 })
+    embed(embedded)
+    let answer: (p: ProductDetail) => void = () => {}
+    vi.spyOn(api, 'product').mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    vi.spyOn(api, 'products').mockResolvedValue(page([]))
+    const router = createMemoryRouter([{ path: '/san-pham/:slug', element: <ProductDetailPage /> }], {
+      initialEntries: [`/san-pham/${embedded.slug}`],
+    })
+    render(<RouterProvider router={router} />)
+    // No spinner while the request runs: the embedded product is there
+    expect(screen.getByRole('heading', { level: 1, name: 'Mắc ca 500g' })).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+    // The weight already in the name is not repeated in the title
+    await waitFor(() => expect(document.title).toMatch(/^Mắc ca 500g – 200\.000\s?₫ \| /))
+
+    await act(async () => answer({ ...embedded, price: 180_000, regularPrice: 200_000, discountPercent: 10 }))
+    await waitFor(() => expect(document.title).toMatch(/^Mắc ca 500g – 180\.000\s?₫ \| /))
   })
 })

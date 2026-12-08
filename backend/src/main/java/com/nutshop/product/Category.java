@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "categories")
+// Public pages show it: changes empty their cache
+@EntityListeners(com.nutshop.site.CatalogChangeListener.class)
 public class Category {
 
 	@Id

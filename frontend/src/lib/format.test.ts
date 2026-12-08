@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPriceShort, formatPromotionEnd } from './format'
+import { formatPriceShort, formatPromotionEnd, nameWithWeight } from './format'
 
 describe('formatPromotionEnd', () => {
   it('shows the last day of a promotion ending at midnight Vietnam time', () => {
@@ -22,5 +22,19 @@ describe('formatPriceShort', () => {
     expect(formatPriceShort(1_000_000)).toBe('1tr')
     expect(formatPriceShort(1_500_000)).toBe('1,5tr')
     expect(formatPriceShort(199_500)).toBe('199.500₫')
+  })
+})
+
+describe('nameWithWeight', () => {
+  it('adds the weight unless the name already has one (same rule as the server)', () => {
+    expect(nameWithWeight('Hạnh nhân sấy', 500)).toBe('Hạnh nhân sấy 500g')
+    expect(nameWithWeight('Mắc ca 500g', 500)).toBe('Mắc ca 500g')
+    expect(nameWithWeight('Mắc ca 500 g', 500)).toBe('Mắc ca 500 g')
+    expect(nameWithWeight('Hạt điều túi 1KG', 1000)).toBe('Hạt điều túi 1KG')
+    expect(nameWithWeight('Granola 1,5 kg', 1500)).toBe('Granola 1,5 kg')
+    expect(nameWithWeight('Óc chó 250gr', 250)).toBe('Óc chó 250gr')
+    // A count is not a weight
+    expect(nameWithWeight('Combo 5 gói', 500)).toBe('Combo 5 gói 500g')
+    expect(nameWithWeight('Hạt mix', null)).toBe('Hạt mix')
   })
 })

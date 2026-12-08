@@ -28,11 +28,14 @@ public class SiteController {
 	private final CartProperties cart;
 	private final JdbcTemplate jdbc;
 	private final Clock clock;
+	private final PublicPageCache publicPages;
 
 	private volatile String sitemap;
 	private volatile Instant sitemapBuiltAt = Instant.EPOCH;
 
-	public SiteController(SiteProperties site, CartProperties cart, JdbcTemplate jdbc, Clock clock) {
+	public SiteController(SiteProperties site, CartProperties cart, JdbcTemplate jdbc, Clock clock,
+			PublicPageCache publicPages) {
+		this.publicPages = publicPages;
 		this.site = site;
 		this.cart = cart;
 		this.jdbc = jdbc;
@@ -75,11 +78,23 @@ public class SiteController {
 					PolicyVersion.CURRENT, new Shipping(cart.shippingFee(), cart.freeShippingThreshold())));
 	}
 
+	/**
+	 * Crawlers may read the public APIs the storefront pages load (Googlebot renders pages with JavaScript, and a
+	 * blocked API leaves it an empty page); every other API (account, cart, orders, back office, CMS previews) stays
+	 * closed. The Allow lines come first and are more specific than "Disallow: /api/", which wins for everything else.
+	 */
 	@GetMapping("/robots.txt")
 	public ResponseEntity<String> robots() {
 		String body = """
 				User-agent: *
 				Allow: /
+				Allow: /api/products
+				Allow: /api/categories
+				Allow: /api/site
+				Allow: /api/blog
+				Allow: /api/content/pages
+				Allow: /api/content/menu
+				Allow: /api/content/fragments
 				Disallow: /admin
 				Disallow: /author
 				Disallow: /tai-khoan
@@ -87,6 +102,12 @@ public class SiteController {
 				Disallow: /don-hang/
 				Disallow: /xac-minh-email
 				Disallow: /dat-mat-khau
+				Disallow: /api/auth/
+				Disallow: /api/cart
+				Disallow: /api/orders
+				Disallow: /api/admin/
+				Disallow: /api/author/
+				Disallow: /api/content/preview/
 				Disallow: /api/
 
 				Sitemap: %s
@@ -110,9 +131,13 @@ public class SiteController {
 		return ResponseEntity.ok().contentType(XML_UTF8).cacheControl(CacheControl.maxAge(SITEMAP_TTL).cachePublic()).body(cached);
 	}
 
-	/** Publishing, unpublishing or deleting a blog post shows up at once; tests see product changes too. */
+	/**
+	 * Publishing, unpublishing or deleting a blog post or CMS page shows up at once; tests see product changes too.
+	 * The cached server-rendered pages (blog list and posts among them) are emptied as well.
+	 */
 	public void clearSitemapCache() {
 		sitemap = null;
+		publicPages.evictAll();
 	}
 
 	private String buildSitemap() {

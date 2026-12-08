@@ -119,6 +119,64 @@ body {
 .ssr-blog-list li > a { font-size: 1.125rem; font-weight: 600; }
 .ssr-blog-list li > p { margin-top: 0.25rem; color: #57534e; }
 
+/*
+ * Server-rendered product page and product lists (backend site/ProductHtml.java), same idea as .ssr-blog: readable
+ * before the app starts and without JavaScript, replaced by ProductDetailPage / ProductsPage.
+ */
+.ssr-page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem;
+  color: #44403c;
+}
+.ssr-page > nav:first-child { font-size: 0.875rem; color: var(--color-muted); }
+.ssr-page a { color: var(--color-brand-700); text-underline-offset: 2px; }
+.ssr-page h1 {
+  margin-top: 1rem;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #1c1917;
+}
+@media (min-width: 48rem) {
+  .ssr-page h1 { font-size: 2.25rem; }
+}
+.ssr-lead { margin-top: 1rem; line-height: 1.6; }
+.ssr-product article { display: grid; gap: 2.5rem; margin-top: 1.5rem; }
+@media (min-width: 64rem) {
+  .ssr-product article { grid-template-columns: 1fr 1fr; }
+}
+.ssr-product-image {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 1rem;
+  background: var(--color-nut-light);
+}
+.ssr-product h1 { margin-top: 0; }
+.ssr-price { margin-top: 1rem; font-size: 1.5rem; }
+.ssr-price strong { font-weight: 700; color: #b91c1c; }
+.ssr-price s, .ssr-price span { font-size: 1rem; color: var(--color-muted); }
+.ssr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin-top: 1.5rem; font-size: 0.875rem; }
+.ssr-facts dt { color: var(--color-muted); }
+.ssr-facts dd { font-weight: 600; color: #1c1917; }
+.ssr-text { margin-top: 1.5rem; line-height: 1.7; }
+.ssr-text section + section { margin-top: 1.5rem; }
+.ssr-text h2 { font-weight: 700; text-transform: uppercase; letter-spacing: 0.025em; color: var(--color-brand-700); }
+.ssr-text p + p, .ssr-text h2 + p { margin-top: 0.5rem; }
+.ssr-chips ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1.25rem; font-size: 0.875rem; }
+.ssr-products { display: grid; gap: 1rem; margin-top: 1.5rem; }
+@media (min-width: 48rem) {
+  .ssr-products { grid-template-columns: repeat(3, 1fr); }
+}
+.ssr-products > li > a { font-size: 1.125rem; font-weight: 600; }
+.ssr-products > li > span { display: block; margin-top: 0.25rem; }
+.ssr-products > li > span strong { color: #b91c1c; }
+.ssr-products > li > p { margin-top: 0.25rem; font-size: 0.875rem; color: #57534e; }
+
 /* ---------- Landing page motion (all disabled under prefers-reduced-motion, see the end) ---------- */
 
 @keyframes blob {

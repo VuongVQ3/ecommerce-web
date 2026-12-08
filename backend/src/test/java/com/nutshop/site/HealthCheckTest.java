@@ -15,7 +15,7 @@ class HealthCheckTest {
 	@Test
 	void answersOkWithoutTouchingTheDatabase() {
 		JdbcTemplate jdbc = mock(JdbcTemplate.class);
-		var controller = new SiteController(null, null, jdbc, Clock.systemUTC());
+		var controller = new SiteController(null, null, jdbc, Clock.systemUTC(), new PublicPageCache(Clock.systemUTC(), java.time.Duration.ofMinutes(15)));
 		var response = controller.health();
 		assertThat(response.getStatusCode().value()).isEqualTo(200);
 		assertThat(response.getBody()).isEqualTo("ok");

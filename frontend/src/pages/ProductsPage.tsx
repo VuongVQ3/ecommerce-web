@@ -5,6 +5,7 @@ import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import QuickViewHost from '../components/QuickView'
 import { api, ApiError, type Category, type Page, type ProductSummary } from '../lib/api'
+import { consumeInitialData, peekInitialData } from '../lib/initialData'
 import { usePrefersReducedMotion } from '../lib/motion'
 import { MIN_PRODUCTS_WITH_NUTRITION, withNutrition } from '../lib/nutrition'
 import { sharedRequest } from '../lib/sharedRequest'
@@ -58,6 +59,21 @@ function useCached<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
     [key],
   )
   return { ...state, data: (cache.has(key) ? cache.get(key) : state.data) as T | undefined }
+}
+
+const productsKey = (category: string, q: string, sort: string, page: number) => `products|${category}|${q}|${sort}|${page}`
+
+/**
+ * The first page in the default order and the category chips, embedded by the server on the first load of /san-pham
+ * or /danh-muc/{slug} (PageController): put in the results cache so the list shows at once; the usual requests still
+ * run and refresh it.
+ */
+function seedFromServer(category: string, q: string, sort: string, page: number) {
+  if (q || sort || page !== 1) return
+  const embedded = peekInitialData<{ products: Page<ProductSummary>; categories: Category[] }>('productList', category)
+  if (!embedded) return
+  cache.set(productsKey(category, q, sort, page), embedded.products)
+  if (!cache.has('categories')) cache.set('categories', embedded.categories)
 }
 
 /** Mobile sort picker: a bottom sheet on the native <dialog> (focus trapped, Esc closes). */
@@ -224,8 +240,10 @@ export default function ProductsPage() {
   const stuckRef = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
 
+  useState(() => seedFromServer(category, q, sort, page))
+  useEffect(() => consumeInitialData(), [])
   const categories = useCached<Category[]>('categories', (signal) => api.categories(signal))
-  const products = useCached<Page<ProductSummary>>(`products|${category}|${q}|${sort}|${page}`, (signal) =>
+  const products = useCached<Page<ProductSummary>>(productsKey(category, q, sort, page), (signal) =>
     api.products({ category, q, sort, page: page - 1, size: PAGE_SIZE }, signal),
   )
 

@@ -17,6 +17,16 @@ export function formatPriceShort(value: number): string {
 
 export const formatWeight =(grams: number) => (grams >= 1000 ? `${grams / 1000}kg` : `${grams}g`)
 
+/** A weight written in a name: "500g", "500 g", "1kg", "1,5 kg", "250gr", "100 gram" (not "5 gói") */
+const WEIGHT_IN_NAME = /\d+(?:[.,]\d+)?\s*(?:kg|gr|gram|gam|g)(?![\p{L}\p{N}_])/iu
+
+/**
+ * "Hạnh nhân sấy 500g" for a name without a weight; the name as is when it already has one ("Mắc ca 500g" never
+ * becomes "Mắc ca 500g 500g"). Same rule as PageMetaService.nameWithWeight on the server.
+ */
+export const nameWithWeight = (name: string, grams: number | null | undefined) =>
+  !grams || grams <= 0 || WEIGHT_IN_NAME.test(name) ? name : `${name} ${formatWeight(grams)}`
+
 const VN = 'Asia/Ho_Chi_Minh'
 const partsFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: VN,
