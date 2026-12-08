@@ -336,6 +336,20 @@ class SiteE2ETest {
 	}
 
 	@Test
+	void renderAddressRedirectsToTheSiteUrlExceptTheHealthCheck() throws Exception {
+		mvc.perform(get("/san-pham?sort=price_asc").header("Host", "hat-lanh.onrender.com")
+			.with(r -> { r.setServerName("hat-lanh.onrender.com"); return r; }))
+			.andExpect(status().isMovedPermanently())
+			.andExpect(header().string("Location", "http://localhost:8080/san-pham?sort=price_asc"));
+		mvc.perform(get("/api/health").header("Host", "hat-lanh.onrender.com")
+			.with(r -> { r.setServerName("hat-lanh.onrender.com"); return r; }))
+			.andExpect(status().isOk())
+			.andExpect(content().string("ok"));
+		// The shop's own address is served as usual
+		mvc.perform(get("/san-pham")).andExpect(status().isOk());
+	}
+
+	@Test
 	void securityHeaders() throws Exception {
 		mvc.perform(get("/"))
 			.andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
