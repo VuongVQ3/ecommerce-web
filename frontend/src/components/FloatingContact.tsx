@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
-import { FACEBOOK_PATH, MESSENGER_PATH, ZALO_PATH } from '../lib/brandIcons'
+import { FACEBOOK_PATH, MESSENGER_PATH, SHOPEE_PATH, TIKTOK_PATH, ZALO_PATH } from '../lib/brandIcons'
 import { FINE_POINTER, useMediaQuery } from '../lib/media'
 import { useFloatingHidden } from '../lib/overlay'
 import { SHOP } from '../lib/shopContact'
@@ -38,12 +38,14 @@ interface Item {
   icon: ReactNode
   /** Opens another site/app (new tab on desktop) */
   external: boolean
+  /** New tab on phones too (a shop to browse, not a chat to hand to an app) */
+  newTab?: boolean
 }
 
 /**
- * Top to bottom: Facebook, Zalo, Messenger (only when MESSENGER_PAGE is set on the server), then the hotline. Facebook,
- * Zalo and the hotline are the published details (lib/shopContact), like the footer and the policy pages. No Shopee or
- * TikTok: the shop has none yet.
+ * Top to bottom: Facebook, Zalo, Shopee, TikTok, Messenger (only when MESSENGER_PAGE is set on the server), then the
+ * hotline. All but Messenger are the published details (lib/shopContact), like the footer and the policy pages; a
+ * channel left empty there (TikTok for now) is not shown.
  */
 function itemsOf(site: SiteInfo | null): Item[] {
   const items: Item[] = [
@@ -68,6 +70,32 @@ function itemsOf(site: SiteInfo | null): Item[] {
       external: true,
     },
   ]
+  if (SHOP.shopee) {
+    items.push({
+      key: 'shopee',
+      href: SHOP.shopee,
+      label: 'Shopee',
+      ariaLabel: 'Mua trên Shopee',
+      background: { backgroundColor: '#ee4d2d' },
+      ring: '#ee4d2d',
+      icon: <BrandIcon path={SHOPEE_PATH} className="size-5" />,
+      external: true,
+      newTab: true,
+    })
+  }
+  if (SHOP.tiktok) {
+    items.push({
+      key: 'tiktok',
+      href: SHOP.tiktok,
+      label: 'TikTok',
+      ariaLabel: 'Hạt Lành trên TikTok',
+      background: { backgroundColor: '#000000' },
+      ring: '#000000',
+      icon: <BrandIcon path={TIKTOK_PATH} className="size-5" />,
+      external: true,
+      newTab: true,
+    })
+  }
   if (site?.contact?.messengerUrl) {
     items.push({
       key: 'messenger',
@@ -112,7 +140,7 @@ function CloseIcon({ className }: { className: string }) {
 
 /**
  * Contact icons fixed in the bottom right corner of every storefront page (they stay put while the shopper
- * navigates): Facebook, Zalo, Messenger when configured, the hotline (see itemsOf). Not in the back office. Sits under modals and
+ * navigates): Facebook, Zalo, Shopee, Messenger when configured, the hotline (see itemsOf). Not in the back office. Sits under modals and
  * drawers (z-30).
  * - From 1280px: a column of icons, always visible.
  * - Under 1280px (phones, tablets, small laptops: the column covered the product cards): one 48px chat button;
@@ -198,8 +226,8 @@ export default function FloatingContact() {
               <a
                 href={item.href}
                 aria-label={item.ariaLabel}
-                // Desktop: new tab; phones open the link directly so the app can take it
-                {...(item.external && desktop ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                // Desktop: new tab; phones open chats directly so the app can take them (shops: a new tab everywhere)
+                {...(item.external && (desktop || item.newTab) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 onClick={() => setOpenOn(null)}
                 className="fc-link pointer-events-auto relative flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               >

@@ -34,6 +34,12 @@ describe('Layout', () => {
     expect(fanpage.getAttribute('href')).toBe('https://www.facebook.com/profile.php?id=61596137600993')
     expect(fanpage.getAttribute('target')).toBe('_blank')
     expect(fanpage.getAttribute('rel')).toBe('noopener noreferrer')
+    const shopee = within(footer).getByRole('link', { name: /trên Shopee/ })
+    expect(shopee.getAttribute('href')).toBe('https://vn.shp.ee/5d82abD4')
+    expect(shopee.getAttribute('target')).toBe('_blank')
+    expect(shopee.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(shopee.closest('li')!.textContent).toMatch(/^Shopee: Hạt Lành/)
+    expect(within(footer).queryByText(/TikTok/)).toBeNull()
     expect(footer.textContent).toContain('Thứ 2 - Thứ 7, 08:30 - 17:00')
     expect(footer.textContent).toContain('© 2026 Hạt Lành · Chung cư Đạt Gia - Số 43, đường Cây Keo, Phường Tam Bình, Tp Hồ Chí Minh')
 

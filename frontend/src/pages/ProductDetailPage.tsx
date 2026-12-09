@@ -10,9 +10,25 @@ import { api, ApiError, type ProductDetail } from '../lib/api'
 import { formatPrice, nameWithWeight } from '../lib/format'
 import { consumeInitialData, peekInitialData } from '../lib/initialData'
 import { PURCHASE_PROMISES } from '../lib/promises'
+import { SHOP } from '../lib/shopContact'
 import { useAsync } from '../lib/useAsync'
 import { BRAND, usePageMeta } from '../lib/usePageMeta'
 import NotFoundPage from './NotFoundPage'
+
+/**
+ * "Hoặc mua trên Shopee": a small text link under the buy button, never louder than it (the shop's page on Shopee, in a
+ * new tab). Hidden when SHOP.shopee is empty or the product is no longer sold.
+ */
+function ShopeeLink() {
+  if (!SHOP.shopee) return null
+  return (
+    <p className="mt-3 text-sm text-stone-600">
+      <a href={SHOP.shopee} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-brand-700 hover:underline">
+        Hoặc mua trên Shopee<span className="sr-only"> (mở trong tab mới)</span> ↗
+      </a>
+    </p>
+  )
+}
 
 /**
  * "Giao hàng toàn quốc · Đổi trả · Thanh toán khi nhận hàng", each part linking to its policy page. A wrapping list:
@@ -143,6 +159,7 @@ export default function ProductDetailPage() {
 
           {/* Keyed by product so the chosen quantity resets when navigating to another product */}
           <AddToCartControl key={product.id} product={product} />
+          {product.active && <ShopeeLink />}
 
           <PurchasePromises />
 

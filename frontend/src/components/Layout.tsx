@@ -362,6 +362,22 @@ function Footer() {
                 Fanpage Facebook<span className="sr-only"> (mở trong tab mới)</span> ↗
               </a>
             </li>
+            {SHOP.shopee && (
+              <li>
+                Shopee:{' '}
+                <a href={SHOP.shopee} target="_blank" rel="noopener noreferrer" className="hover:text-brand-700 hover:underline">
+                  Hạt Lành<span className="sr-only"> trên Shopee (mở trong tab mới)</span> ↗
+                </a>
+              </li>
+            )}
+            {SHOP.tiktok && (
+              <li>
+                TikTok:{' '}
+                <a href={SHOP.tiktok} target="_blank" rel="noopener noreferrer" className="hover:text-brand-700 hover:underline">
+                  Hạt Lành<span className="sr-only"> trên TikTok (mở trong tab mới)</span> ↗
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </div>

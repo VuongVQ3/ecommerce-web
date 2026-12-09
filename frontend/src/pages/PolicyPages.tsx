@@ -67,15 +67,20 @@ function Email() {
   )
 }
 
-/** The fanpage in a new tab; children replace the address as the link text */
-function Fanpage({ children }: { children?: ReactNode }) {
+/** Another site in a new tab; children replace the address as the link text */
+function External({ href, children }: { href: string; children?: ReactNode }) {
   return (
     // Only the bare address may break anywhere (it has no spaces); a worded link wraps between words
-    <a href={SHOP.fanpage} target="_blank" rel="noopener noreferrer" className={`${linkClass} ${children ? '' : 'break-all'}`}>
-      {children ?? SHOP.fanpage}
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${linkClass} ${children ? '' : 'break-all'}`}>
+      {children ?? href}
       <span className="sr-only"> (mở trong tab mới)</span>
     </a>
   )
+}
+
+/** The fanpage in a new tab; children replace the address as the link text */
+function Fanpage({ children }: { children?: ReactNode }) {
+  return <External href={SHOP.fanpage}>{children}</External>
 }
 
 function To({ to, children }: { to: string; children: ReactNode }) {
@@ -528,7 +533,7 @@ export function TermsPage() {
 
 export function ContactPage() {
   return (
-    <PolicyPage title="Liên hệ" updatedAt={UPDATED.contact} contactLink={false} description={`Địa chỉ, hotline/Zalo, email, giờ làm việc và fanpage của ${BRAND}.`}>
+    <PolicyPage title="Liên hệ" updatedAt={UPDATED.contact} contactLink={false} description={`Địa chỉ, hotline/Zalo, email, giờ làm việc, fanpage và gian hàng Shopee của ${BRAND}.`}>
       <section>
         <ul>
           <li>Địa chỉ kho: {SHOP.address}.</li>
@@ -542,6 +547,16 @@ export function ContactPage() {
           <li>
             Fanpage Facebook: <Fanpage />
           </li>
+          {SHOP.shopee && (
+            <li>
+              Shopee: <External href={SHOP.shopee} />
+            </li>
+          )}
+          {SHOP.tiktok && (
+            <li>
+              TikTok: <External href={SHOP.tiktok} />
+            </li>
+          )}
           <li>
             Về đơn hàng: Kiểm tra tình trạng đơn bằng mã đơn và số điện thoại tại <To to="/tra-cuu-don-hang">Tra cứu đơn hàng</To>. Khi
             liên hệ, vui lòng cho biết mã đơn (dạng HL…).
