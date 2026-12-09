@@ -116,6 +116,22 @@ describe('ProductDetailPage', () => {
     expect(before(nutrition, related)).toBe(true)
   })
 
+  it('offers Shopee as a small link under "Thêm vào giỏ hàng", in a new tab; not for a discontinued product', async () => {
+    renderPage(detail(), [])
+    const addToCart = await screen.findByRole('button', { name: /Thêm vào giỏ/ })
+    const shopee = screen.getByRole('link', { name: /Hoặc mua trên Shopee/ })
+    expect(shopee.getAttribute('href')).toBe('https://vn.shp.ee/5d82abD4')
+    expect(shopee.getAttribute('target')).toBe('_blank')
+    expect(shopee.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(before(addToCart, shopee)).toBe(true)
+    expect(before(shopee, screen.getByRole('list', { name: 'Cam kết khi mua hàng' }))).toBe(true)
+    cleanup()
+
+    renderPage(detail({ active: false }), [])
+    await screen.findByText('Sản phẩm này đã ngừng kinh doanh.')
+    expect(screen.queryByRole('link', { name: /Shopee/ })).toBeNull()
+  })
+
   it('shows the label information that is entered, and leaves the rest out', async () => {
     renderPage(detail({ shelfLife: '12 tháng kể từ ngày sản xuất', storageInstructions: 'Nơi khô ráo, đậy kín sau khi mở' }), [])
 

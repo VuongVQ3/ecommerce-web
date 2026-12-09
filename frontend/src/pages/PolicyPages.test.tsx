@@ -44,7 +44,7 @@ describe('policy pages', () => {
   it.each(PAGES)('%s shows the final text, no draft marker or internal note', (path) => {
     const { container } = renderAt(path)
     const text = container.textContent ?? ''
-    expect(text).toMatch(/Cập nhật lần cuối: \d{2}\/11\/2026/)
+    expect(text).toMatch(/Cập nhật lần cuối: \d{2}\/1[12]\/2026/)
     for (const hidden of ['Bản nháp', 'CẦN ĐIỀN', 'AGENT', 'Tên chủ sở hữu', '[link:']) expect(text).not.toContain(hidden)
   })
 
@@ -57,7 +57,7 @@ describe('policy pages', () => {
     cleanup()
     expect(dated('/dieu-khoan-giao-dich')).toBe('03/11/2026')
     cleanup()
-    expect(dated('/lien-he')).toBe('03/11/2026')
+    expect(dated('/lien-he')).toBe('09/12/2026')
     expect(UPDATED.shipping).toBe('2026-11-16')
   })
 
@@ -67,13 +67,19 @@ describe('policy pages', () => {
     expect(formatPolicyVersion('03/11/2026')).toBeNull()
   })
 
-  it('links the phone, the email and the fanpage', () => {
+  it('links the phone, the email, the fanpage and the Shopee shop', () => {
     renderAt('/lien-he')
     expect(screen.getByRole('link', { name: '0898 98 68 21' }).getAttribute('href')).toBe('tel:0898986821')
     expect(screen.getByRole('link', { name: 'hatlanhstore@gmail.com' }).getAttribute('href')).toBe('mailto:hatlanhstore@gmail.com')
     const fanpage = screen.getByRole('link', { name: /facebook\.com/ })
     expect(fanpage.getAttribute('target')).toBe('_blank')
     expect(fanpage.getAttribute('rel')).toBe('noopener noreferrer')
+    const shopee = screen.getByRole('link', { name: /vn\.shp\.ee/ })
+    expect(shopee.getAttribute('href')).toBe('https://vn.shp.ee/5d82abD4')
+    expect(shopee.getAttribute('target')).toBe('_blank')
+    expect(shopee.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(shopee.closest('li')!.textContent).toMatch(/^Shopee:/)
+    expect(screen.queryByText(/TikTok/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Tra cứu đơn hàng' }).getAttribute('href')).toBe('/tra-cuu-don-hang')
   })
 

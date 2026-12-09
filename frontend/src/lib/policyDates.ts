@@ -6,5 +6,5 @@ export const UPDATED = {
   returns: '2026-11-03',
   shipping: '2026-11-16',
   terms: '2026-11-03',
-  contact: '2026-11-03',
+  contact: '2026-12-09',
 } as const
