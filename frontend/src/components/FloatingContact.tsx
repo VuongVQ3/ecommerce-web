@@ -38,8 +38,6 @@ interface Item {
   icon: ReactNode
   /** Opens another site/app (new tab on desktop) */
   external: boolean
-  /** New tab on phones too (a shop to browse, not a chat to hand to an app) */
-  newTab?: boolean
 }
 
 /**
@@ -80,7 +78,6 @@ function itemsOf(site: SiteInfo | null): Item[] {
       ring: '#ee4d2d',
       icon: <BrandIcon path={SHOPEE_PATH} className="size-5" />,
       external: true,
-      newTab: true,
     })
   }
   if (SHOP.tiktok) {
@@ -93,7 +90,6 @@ function itemsOf(site: SiteInfo | null): Item[] {
       ring: '#000000',
       icon: <BrandIcon path={TIKTOK_PATH} className="size-5" />,
       external: true,
-      newTab: true,
     })
   }
   if (site?.contact?.messengerUrl) {
@@ -226,8 +222,8 @@ export default function FloatingContact() {
               <a
                 href={item.href}
                 aria-label={item.ariaLabel}
-                // Desktop: new tab; phones open chats directly so the app can take them (shops: a new tab everywhere)
-                {...(item.external && (desktop || item.newTab) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                // Desktop: new tab; phones open the link directly so the app (Facebook, Zalo, Shopee…) can take it
+                {...(item.external && desktop ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 onClick={() => setOpenOn(null)}
                 className="fc-link pointer-events-auto relative flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               >

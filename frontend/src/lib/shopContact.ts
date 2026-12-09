@@ -13,8 +13,8 @@ export const SHOP = {
   hours: 'Thứ 2 - Thứ 7, 08:30 - 17:00',
   fanpage: 'https://www.facebook.com/profile.php?id=61596137600993',
   zalo: 'https://zalo.me/0898986821',
-  /** Shop on Shopee (short link from the Shopee app) */
-  shopee: 'https://vn.shp.ee/5d82abD4' as string,
+  /** Shop on Shopee */
+  shopee: 'https://shopee.vn/hatlanhstore' as string,
   /** Not opened yet: '' hides it */
   tiktok: '' as string,
 } as const
