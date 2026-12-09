@@ -35,7 +35,7 @@ describe('Layout', () => {
     expect(fanpage.getAttribute('target')).toBe('_blank')
     expect(fanpage.getAttribute('rel')).toBe('noopener noreferrer')
     const shopee = within(footer).getByRole('link', { name: /trên Shopee/ })
-    expect(shopee.getAttribute('href')).toBe('https://vn.shp.ee/5d82abD4')
+    expect(shopee.getAttribute('href')).toBe('https://shopee.vn/hatlanhstore')
     expect(shopee.getAttribute('target')).toBe('_blank')
     expect(shopee.getAttribute('rel')).toBe('noopener noreferrer')
     expect(shopee.closest('li')!.textContent).toMatch(/^Shopee: Hạt Lành/)

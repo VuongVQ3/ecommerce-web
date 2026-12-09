@@ -13,10 +13,16 @@ vi.mock('../lib/siteInfo', async (importOriginal) => ({
 }))
 // Compact or wide screen (min-width: 1280px)
 const screenSize = vi.hoisted(() => ({ wide: true }))
-vi.mock('../lib/media', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/media')>()),
-  useMediaQuery: (query: string) => (query === '(min-width: 1280px)' ? screenSize.wide : false),
-}))
+// Mouse/trackpad (desktop: external links in a new tab); touch by default
+const finePointer = vi.hoisted(() => ({ value: false }))
+vi.mock('../lib/media', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/media')>()
+  return {
+    ...actual,
+    useMediaQuery: (query: string) =>
+      query === '(min-width: 1280px)' ? screenSize.wide : query === actual.FINE_POINTER ? finePointer.value : false,
+  }
+})
 
 const FULL: SiteInfo = {
   siteUrl: 'https://example.test',
@@ -34,6 +40,7 @@ afterEach(() => {
   cleanup()
   site.info = null
   screenSize.wide = true
+  finePointer.value = false
 })
 
 function renderAt(path: string) {
@@ -50,21 +57,30 @@ describe('FloatingContact', () => {
     expect(links()).toEqual([
       ['Hạt Lành trên Facebook', 'https://www.facebook.com/profile.php?id=61596137600993'],
       ['Nhắn Zalo cho Hạt Lành', 'https://zalo.me/0898986821'],
-      ['Mua trên Shopee', 'https://vn.shp.ee/5d82abD4'],
+      ['Mua trên Shopee', 'https://shopee.vn/hatlanhstore'],
       ['Nhắn Messenger cho Hạt Lành', 'https://m.me/hatlanh'],
       ['Gọi Hạt Lành 0898 98 68 21', 'tel:0898986821'],
     ])
     expect(screen.queryByRole('button', { name: 'Liên hệ Hạt Lành' })).toBeNull()
   })
 
-  it('opens Shopee in a new tab, on phones too', () => {
+  it('phones open Shopee like Facebook and Zalo, in the same tab, so the Shopee app can take it', () => {
     screenSize.wide = false
     renderAt('/')
-    const shopee = screen.getByRole('link', { name: 'Mua trên Shopee', hidden: true })
+    for (const name of ['Mua trên Shopee', 'Nhắn Zalo cho Hạt Lành', 'Hạt Lành trên Facebook']) {
+      const link = screen.getByRole('link', { name, hidden: true })
+      expect(link.getAttribute('target')).toBeNull()
+      expect(link.getAttribute('rel')).toBeNull()
+    }
+  })
+
+  it('desktop opens Shopee in a new tab', () => {
+    finePointer.value = true
+    renderAt('/')
+    const shopee = screen.getByRole('link', { name: 'Mua trên Shopee' })
+    expect(shopee.getAttribute('href')).toBe('https://shopee.vn/hatlanhstore')
     expect(shopee.getAttribute('target')).toBe('_blank')
     expect(shopee.getAttribute('rel')).toBe('noopener noreferrer')
-    // Chats still go straight to the app on phones
-    expect(screen.getByRole('link', { name: 'Nhắn Zalo cho Hạt Lành', hidden: true }).getAttribute('target')).toBeNull()
   })
 
   it('uses the published details whatever the server config; Messenger only when configured', () => {
@@ -74,7 +90,7 @@ describe('FloatingContact', () => {
     expect(links().map((l) => l[1])).toEqual([
       'https://www.facebook.com/profile.php?id=61596137600993',
       'https://zalo.me/0898986821',
-      'https://vn.shp.ee/5d82abD4',
+      'https://shopee.vn/hatlanhstore',
       'tel:0898986821',
     ])
     cleanup()

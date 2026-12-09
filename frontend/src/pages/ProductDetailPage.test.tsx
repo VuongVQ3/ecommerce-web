@@ -120,7 +120,7 @@ describe('ProductDetailPage', () => {
     renderPage(detail(), [])
     const addToCart = await screen.findByRole('button', { name: /Thêm vào giỏ/ })
     const shopee = screen.getByRole('link', { name: /Hoặc mua trên Shopee/ })
-    expect(shopee.getAttribute('href')).toBe('https://vn.shp.ee/5d82abD4')
+    expect(shopee.getAttribute('href')).toBe('https://shopee.vn/hatlanhstore')
     expect(shopee.getAttribute('target')).toBe('_blank')
     expect(shopee.getAttribute('rel')).toBe('noopener noreferrer')
     expect(before(addToCart, shopee)).toBe(true)

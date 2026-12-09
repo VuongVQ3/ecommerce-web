@@ -5,7 +5,7 @@ Nguồn: Google Docs "HẠT LÀNH - CHÍNH SÁCH" + phần Chính sách bảo m�
 - Hotline/Zalo: 0898 98 68 21 (thay cho số cũ trong Google Docs)
 - Email: hatlanhstore@gmail.com
 - Fanpage: https://www.facebook.com/profile.php?id=61596137600993
-- Shopee: https://vn.shp.ee/5d82abD4 (thêm 2026-12-09). Chưa có TikTok
+- Shopee: https://shopee.vn/hatlanhstore (thêm 2026-12-09). Chưa có TikTok
 - Chính sách bảo mật được GỘP vào trang Điều khoản giao dịch chung (phần B)
 - Tên chủ sở hữu và mã số thuế/ĐKKD: CHƯA CÓ, không hiển thị dòng này cho tới khi bổ sung
 
@@ -200,7 +200,7 @@ Bạn có các quyền sau đối với dữ liệu cá nhân của mình:
 - Email: hatlanhstore@gmail.com
 - Khung giờ làm việc: Thứ 2 - Thứ 7, 08:30 - 17:00.
 - Fanpage Facebook: https://www.facebook.com/profile.php?id=61596137600993
-- Shopee: Hạt Lành, https://vn.shp.ee/5d82abD4
+- Shopee: Hạt Lành, https://shopee.vn/hatlanhstore
 - Về đơn hàng: Kiểm tra tình trạng đơn bằng mã đơn và số điện thoại tại Tra cứu đơn hàng [link: /tra-cuu-don-hang]. Khi liên hệ, vui lòng cho biết mã đơn (dạng HL…).
 
 ---
@@ -208,7 +208,7 @@ Bạn có các quyền sau đối với dữ liệu cá nhân của mình:
 ## Lịch sử sửa đổi
 Mỗi lần sửa: đổi ngày "Cập nhật lần cuối" của trang đó (`UPDATED` trong frontend/src/lib/policyDates.ts). Chỉ khi khách phải đồng ý lại (Chính sách bảo mật, phần B của Điều khoản) mới đổi thêm `PolicyVersion.CURRENT` (backend/src/main/java/com/nutshop/site/PolicyVersion.java): đó là phiên bản lưu kèm sự đồng ý, tài khoản đã đồng ý bản cũ sẽ được hỏi lại khi đặt hàng.
 
-- **2026-12-09 (liên hệ):** Thêm gian hàng Shopee (https://vn.shp.ee/5d82abD4). Chỉ đổi ngày của trang Liên hệ; `PolicyVersion.CURRENT` giữ nguyên. Chính sách bảo mật phần B không đổi: Shopee chỉ là link ra ngoài, không nhận dữ liệu khách từ website.
+- **2026-12-09 (liên hệ):** Thêm gian hàng Shopee (https://shopee.vn/hatlanhstore; lúc đầu là link rút gọn https://vn.shp.ee/5d82abD4). Chỉ đổi ngày của trang Liên hệ; `PolicyVersion.CURRENT` giữ nguyên. Chính sách bảo mật phần B không đổi: Shopee chỉ là link ra ngoài, không nhận dữ liệu khách từ website.
 
 - **2026-11-16 (vận chuyển):** Giao tiêu chuẩn: phí 30.000 VNĐ cho đơn dưới 199.000 VNĐ, miễn phí từ 199.000 VNĐ (thay cho miễn phí mọi đơn). Mục 2–3 viết lại, giao hỏa tốc giữ nguyên. Chỉ đổi ngày của trang này; `PolicyVersion.CURRENT` giữ 2026-11-03: phí hiện rõ ở bước Thanh toán trước khi đặt và chỉ áp dụng cho đơn đặt sau ngày này, không phải điều khoản cần xin đồng ý lại.
 
