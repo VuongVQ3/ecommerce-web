@@ -223,20 +223,20 @@ public class PageController {
 	 */
 	@GetMapping("/don-hang/{code}")
 	public ResponseEntity<String> trackOrder(HttpServletRequest request) {
-		return secret(pages.render(PageMeta.privatePage("Theo dõi đơn hàng | " + PageMetaService.BRAND,
+		return secret(pages.renderPrivate(PageMeta.privatePage("Theo dõi đơn hàng | " + PageMetaService.BRAND,
 				request.getRequestURI()), HttpStatus.OK));
 	}
 
 	@GetMapping("/xac-minh-email")
 	public ResponseEntity<String> verifyEmail(HttpServletRequest request) {
-		return secret(pages.render(PageMeta.privatePage("Xác minh email | " + PageMetaService.BRAND,
+		return secret(pages.renderPrivate(PageMeta.privatePage("Xác minh email | " + PageMetaService.BRAND,
 				request.getRequestURI()), HttpStatus.OK));
 	}
 
 	/** Staff invitation link (?token=): same treatment as the other secret links. */
 	@GetMapping("/dat-mat-khau")
 	public ResponseEntity<String> acceptInvite(HttpServletRequest request) {
-		return secret(pages.render(PageMeta.privatePage("Đặt mật khẩu | " + PageMetaService.BRAND,
+		return secret(pages.renderPrivate(PageMeta.privatePage("Đặt mật khẩu | " + PageMetaService.BRAND,
 				request.getRequestURI()), HttpStatus.OK));
 	}
 
@@ -253,13 +253,13 @@ public class PageController {
 	/** Signed-in areas: guarded by the app and the API; never indexed. */
 	@GetMapping({ "/tai-khoan", "/tai-khoan/**" })
 	public ResponseEntity<String> account(HttpServletRequest request) {
-		return pages.render(PageMeta.privatePage("Tài khoản | " + PageMetaService.BRAND, request.getRequestURI()),
+		return pages.renderPrivate(PageMeta.privatePage("Tài khoản | " + PageMetaService.BRAND, request.getRequestURI()),
 				HttpStatus.OK);
 	}
 
 	@GetMapping({ "/admin", "/admin/**" })
 	public ResponseEntity<String> admin(HttpServletRequest request) {
-		return pages.render(PageMeta.privatePage("Quản trị | " + PageMetaService.BRAND, request.getRequestURI()),
+		return pages.renderPrivate(PageMeta.privatePage("Quản trị | " + PageMetaService.BRAND, request.getRequestURI()),
 				HttpStatus.OK);
 	}
 
@@ -270,14 +270,14 @@ public class PageController {
 	 */
 	@GetMapping("/author/preview")
 	public ResponseEntity<String> authorPreview(HttpServletRequest request) {
-		return secret(pages.render(PageMeta.privatePage("Xem trước | " + PageMetaService.BRAND, request.getRequestURI()),
+		return secret(pages.renderPrivate(PageMeta.privatePage("Xem trước | " + PageMetaService.BRAND, request.getRequestURI()),
 				HttpStatus.OK));
 	}
 
 	/** CMS Author environment: guarded by the app and the API; never indexed (robots.txt, not in the sitemap). */
 	@GetMapping({ "/author", "/author/**" })
 	public ResponseEntity<String> author(HttpServletRequest request) {
-		return pages.render(PageMeta.privatePage("Author | " + PageMetaService.BRAND, request.getRequestURI()),
+		return pages.renderPrivate(PageMeta.privatePage("Author | " + PageMetaService.BRAND, request.getRequestURI()),
 				HttpStatus.OK);
 	}
 

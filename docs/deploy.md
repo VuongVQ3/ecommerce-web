@@ -71,7 +71,15 @@ kết nối nào. Một compute chạy 24/7 tiêu khoảng 180 CU-giờ/tháng �
   `/api/blog`, `/api/content/pages|menu|fragments`), vẫn chặn `/api/auth`, `/api/cart`, `/api/orders`, `/api/admin`,
   `/api/author`, bản xem trước CMS và các API khác.
 - Bundle trong `/assets` có hash trong tên, cache 1 năm; được nén sẵn brotli/gzip lúc build. HTML không cache.
-- Header bảo mật: Content-Security-Policy (cho phép Google Fonts, Cloudinary, Turnstile, Google Sign-In),
+- **Cloudflare Web Analytics** (đếm lượt xem, không cookie): beacon được Vite chèn vào `index.html` lúc build
+  (`frontend/src/lib/cfAnalytics.ts`, token `VITE_CF_ANALYTICS_TOKEN`; không đặt = token của shop, để trống = không
+  chèn), không có khi `npm run dev`. `"spa": true` nên đổi trang trong React cũng được đếm. Server bỏ beacon khỏi
+  `/admin`, `/author`, `/tai-khoan` và các link bí mật (`HtmlPages.renderPrivate`); đi từ trang shop vào `/admin` hay
+  `/author` thì trang tải lại một lần không có beacon (`useNoAnalytics`). Riêng `/tai-khoan` mở bằng link trong app
+  (từ trang shop) vẫn được đếm. Nếu bật "Automatic setup" của Web Analytics trong Cloudflare thì sẽ đếm hai lần:
+  để chế độ cài thủ công (JS snippet).
+- Header bảo mật: Content-Security-Policy (cho phép Google Fonts, Cloudinary, Turnstile, Google Sign-In, beacon của
+  Cloudflare Web Analytics),
   `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`. Thêm dịch vụ bên ngoài mới (ví dụ Google
   Analytics) thì phải bổ sung vào `CONTENT_SECURITY_POLICY` trong `SecurityConfig`.
 

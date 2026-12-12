@@ -55,7 +55,7 @@ describe('policy pages', () => {
     cleanup()
     expect(dated('/chinh-sach-doi-tra')).toBe('03/11/2026')
     cleanup()
-    expect(dated('/dieu-khoan-giao-dich')).toBe('03/11/2026')
+    expect(dated('/dieu-khoan-giao-dich')).toBe('12/12/2026')
     cleanup()
     expect(dated('/lien-he')).toBe('09/12/2026')
     expect(UPDATED.shipping).toBe('2026-11-16')
@@ -94,6 +94,15 @@ describe('policy pages', () => {
     const privacy = container.querySelector('#bao-mat')!
     expect(privacy.textContent).toBe('Phần B. Chính sách bảo mật')
     expect(privacy.closest('section')!.textContent).not.toContain('Telegram')
+  })
+
+  it('names Cloudflare Web Analytics in part B: cookieless, among the third parties', () => {
+    const { container } = renderAt('/dieu-khoan-giao-dich')
+    const privacy = container.querySelector('#bao-mat')!.closest('section')!.textContent ?? ''
+    expect(privacy).toContain(
+      'Website dùng Cloudflare Web Analytics để thống kê lượt truy cập; công cụ này không dùng cookie và không thu thập thông tin nhận dạng cá nhân.',
+    )
+    expect(privacy).toContain('Thống kê truy cập: Cloudflare Web Analytics.')
   })
 
   it('lists every data right with its response time, and concrete retention periods', () => {

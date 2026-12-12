@@ -451,7 +451,7 @@ export function TermsPage() {
           <h3>4. Cookie và lưu trữ trên trình duyệt</h3>
           <p>
             Phiên đăng nhập dùng cookie bảo mật (httpOnly), trang web không đọc được bằng JavaScript. Giỏ hàng của khách chưa đăng nhập
-            được lưu trong trình duyệt của bạn. Chúng tôi không dùng cookie quảng cáo.
+            được lưu trong trình duyệt của bạn. Chúng tôi không dùng cookie quảng cáo. Website dùng Cloudflare Web Analytics để thống kê lượt truy cập; công cụ này không dùng cookie và không thu thập thông tin nhận dạng cá nhân.
           </p>
         </div>
         <div>
@@ -460,6 +460,7 @@ export function TermsPage() {
             <li>Lưu trữ máy chủ và cơ sở dữ liệu: Render, Neon (máy chủ tại Singapore).</li>
             <li>Lưu trữ ảnh sản phẩm: Cloudinary.</li>
             <li>Gửi email: Resend. Chống bot ở form đăng ký: Cloudflare Turnstile. Đăng nhập Google: Google.</li>
+            <li>Thống kê truy cập: Cloudflare Web Analytics.</li>
             {/* Not listed: Telegram order alerts carry only the order code, the products and quantities, the total and the admin link
                 (notify/OrderTelegramAlerts). List it again if customer details are ever sent there. */}
             <li>
