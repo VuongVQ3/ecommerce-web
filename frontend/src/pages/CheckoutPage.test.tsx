@@ -205,6 +205,8 @@ describe('CheckoutPage', () => {
     // Guest: straight to the tracking link, remembered in this browser, form draft cleared
     expect(where.path).toBe(`/don-hang/HL261013ABCD?t=${GUEST_TOKEN}`)
     expect(where.state).toEqual({ justPlaced: true })
+    // Also kept for the order page in case it opens by a fresh page load (no analytics on order pages)
+    expect(sessionStorage.getItem('hatlanh_just_placed')).toBe('/don-hang/HL261013ABCD')
     expect(readRecentOrders()).toMatchObject([{ code: 'HL261013ABCD', token: GUEST_TOKEN }])
     expect(sessionStorage.getItem('hatlanh_checkout_draft_v1')).toBeNull()
     expect(resetAfterOrder).toHaveBeenCalledOnce()
@@ -382,6 +384,7 @@ describe('CheckoutPage', () => {
 
     const where = JSON.parse((await screen.findByTestId('where')).textContent!)
     expect(where).toEqual({ path: '/tai-khoan/don-hang/HL2610196CGX', state: { justPlaced: true } })
+    expect(sessionStorage.getItem('hatlanh_just_placed')).toBe('/tai-khoan/don-hang/HL2610196CGX')
   })
 
   it('falls back to the lookup page (never the login page) when no session is found after all', async () => {

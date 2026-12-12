@@ -57,7 +57,7 @@ class AnalyticsBeaconE2ETest {
 				RETURNING id""", Long.class, slug);
 		try {
 			for (String path : new String[] { "/", "/san-pham", "/san-pham/" + slug, "/danh-muc/hat-dinh-duong", "/blog",
-					"/lien-he", "/gio-hang", "/thanh-toan", "/dat-hang-thanh-cong/HL123", "/san-pham/khong-co" }) {
+					"/lien-he", "/gio-hang", "/thanh-toan", "/tra-cuu-don-hang", "/san-pham/khong-co" }) {
 				// Twice: the second answer of a cached page comes from PublicPageCache
 				assertThat(beacons(html(path))).as(path).isEqualTo(1);
 				assertThat(beacons(html(path))).as(path + " (again)").isEqualTo(1);
@@ -68,11 +68,23 @@ class AnalyticsBeaconE2ETest {
 		}
 		for (String path : new String[] { "/admin", "/admin/don-hang", "/author", "/author/sites", "/author/preview?token=x",
 				"/tai-khoan", "/tai-khoan/don-hang/HL123", "/don-hang/HL123?t=secret", "/xac-minh-email?token=x",
-				"/dat-mat-khau?token=x" }) {
+				"/dat-mat-khau?token=x", "/dat-hang-thanh-cong/HL123" }) {
 			String page = html(path);
 			assertThat(page).as(path).contains("<div id=\"root\">");
 			assertThat(beacons(page)).as(path).isZero();
 		}
+	}
+
+	@Test
+	void pagesWithAnOrderCodeInTheAddressNeverPassItOnAsTheReferrer() throws Exception {
+		for (String path : new String[] { "/tai-khoan", "/tai-khoan/don-hang/HL123", "/dat-hang-thanh-cong/HL123" }) {
+			assertThat(mvc.perform(get(path)).andReturn().getResponse().getHeader("Referrer-Policy")).as(path)
+				.isEqualTo("strict-origin");
+		}
+		assertThat(mvc.perform(get("/don-hang/HL123?t=x")).andReturn().getResponse().getHeader("Referrer-Policy"))
+			.isEqualTo("no-referrer");
+		assertThat(mvc.perform(get("/san-pham")).andReturn().getResponse().getHeader("Referrer-Policy"))
+			.isEqualTo("strict-origin-when-cross-origin");
 	}
 
 	@Test

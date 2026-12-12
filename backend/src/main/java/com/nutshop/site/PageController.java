@@ -211,10 +211,28 @@ public class PageController {
 		return items.stream().map(ProductSummary::promotionEndsAt).filter(Objects::nonNull).min(Instant::compareTo).orElse(null);
 	}
 
+	/**
+	 * Old "order placed" address (bookmarks, old emails; the app forwards it to the order). The order code is in the
+	 * address: no analytics beacon, and links from it tell other pages only the site (see {@link #orderCodeInAddress}).
+	 */
 	@GetMapping("/dat-hang-thanh-cong/{code}")
 	public ResponseEntity<String> orderPlaced(HttpServletRequest request) {
-		return pages.render(PageMeta.privatePage("Đặt hàng thành công | " + PageMetaService.BRAND, request.getRequestURI()),
-				HttpStatus.OK);
+		return orderCodeInAddress(pages.renderPrivate(
+				PageMeta.privatePage("Đặt hàng thành công | " + PageMetaService.BRAND, request.getRequestURI()), HttpStatus.OK));
+	}
+
+	/**
+	 * Pages whose address (or the address the app moves to inside them, /tai-khoan/don-hang/{code}) holds an order code:
+	 * "Referrer-Policy: strict-origin", so a page opened from them, on this site too, learns only https://hat-lanh.com/
+	 * and the Cloudflare Web Analytics beacon of that page never reports the code as its referrer.
+	 */
+	private static ResponseEntity<String> orderCodeInAddress(ResponseEntity<String> page) {
+		return ResponseEntity.status(page.getStatusCode())
+			.headers(h -> {
+				h.addAll(page.getHeaders());
+				h.set("Referrer-Policy", "strict-origin");
+			})
+			.body(page.getBody());
 	}
 
 	/**
@@ -253,8 +271,8 @@ public class PageController {
 	/** Signed-in areas: guarded by the app and the API; never indexed. */
 	@GetMapping({ "/tai-khoan", "/tai-khoan/**" })
 	public ResponseEntity<String> account(HttpServletRequest request) {
-		return pages.renderPrivate(PageMeta.privatePage("Tài khoản | " + PageMetaService.BRAND, request.getRequestURI()),
-				HttpStatus.OK);
+		return orderCodeInAddress(pages.renderPrivate(
+				PageMeta.privatePage("Tài khoản | " + PageMetaService.BRAND, request.getRequestURI()), HttpStatus.OK));
 	}
 
 	@GetMapping({ "/admin", "/admin/**" })

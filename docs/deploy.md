@@ -74,9 +74,13 @@ kết nối nào. Một compute chạy 24/7 tiêu khoảng 180 CU-giờ/tháng �
 - **Cloudflare Web Analytics** (đếm lượt xem, không cookie): beacon được Vite chèn vào `index.html` lúc build
   (`frontend/src/lib/cfAnalytics.ts`, token `VITE_CF_ANALYTICS_TOKEN`; không đặt = token của shop, để trống = không
   chèn), không có khi `npm run dev`. `"spa": true` nên đổi trang trong React cũng được đếm. Server bỏ beacon khỏi
-  `/admin`, `/author`, `/tai-khoan` và các link bí mật (`HtmlPages.renderPrivate`); đi từ trang shop vào `/admin` hay
-  `/author` thì trang tải lại một lần không có beacon (`useNoAnalytics`). Riêng `/tai-khoan` mở bằng link trong app
-  (từ trang shop) vẫn được đếm. Nếu bật "Automatic setup" của Web Analytics trong Cloudflare thì sẽ đếm hai lần:
+  `/admin`, `/author`, `/tai-khoan`, `/dat-hang-thanh-cong/…` và các link bí mật (`HtmlPages.renderPrivate`).
+  **Mã đơn không bao giờ tới Cloudflare:** đi từ trang có beacon vào trang đơn (`/don-hang/{code}`,
+  `/tai-khoan/don-hang/{code}`, `/dat-hang-thanh-cong/{code}`) hay `/admin`, `/author` thì route loader
+  `leaveAnalytics` tải hẳn trang mới trước khi React Router đổi URL, nên beacon không thấy địa chỉ đó (banner "Đặt hàng
+  thành công" chuyển qua `sessionStorage`, `useJustPlaced`). `/tai-khoan` và `/dat-hang-thanh-cong` trả
+  `Referrer-Policy: strict-origin`, `/don-hang` trả `no-referrer`, nên referrer của trang kế tiếp cũng không chứa mã.
+  Beacon không gửi query string (token `?t=`). Các trang `/tai-khoan` khác mở bằng link trong app vẫn được đếm. Nếu bật "Automatic setup" của Web Analytics trong Cloudflare thì sẽ đếm hai lần:
   để chế độ cài thủ công (JS snippet).
 - Header bảo mật: Content-Security-Policy (cho phép Google Fonts, Cloudinary, Turnstile, Google Sign-In, beacon của
   Cloudflare Web Analytics),

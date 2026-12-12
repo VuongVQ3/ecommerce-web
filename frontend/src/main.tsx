@@ -26,6 +26,7 @@ import ProductDetailPage from './pages/ProductDetailPage'
 import { AcceptInvitePage, ChangePasswordPage } from './pages/PasswordPages'
 import ProductsPage from './pages/ProductsPage'
 import TrackOrderPage from './pages/TrackOrderPage'
+import { leaveAnalytics } from './lib/leaveAnalytics'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 
 /** Admin pages are loaded on demand, so shoppers never download them. */
@@ -49,6 +50,8 @@ const router = createBrowserRouter([
       {
         // /admin/*: STAFF and ADMIN only, with its own sidebar layout
         path: '/admin',
+        // Not seen by Cloudflare Web Analytics: entered from a shop page, it is loaded afresh without the beacon
+        loader: leaveAnalytics,
         element: <RequireAuth roles={['STAFF', 'ADMIN']} />,
         children: [
           {
@@ -83,6 +86,7 @@ const router = createBrowserRouter([
       {
         // /author/*: CMS Author environment (STAFF and ADMIN), its own layout; what each may do comes from the API
         path: '/author',
+        loader: leaveAnalytics,
         element: <RequireAuth roles={['STAFF', 'ADMIN']} />,
         children: [
           {
@@ -121,9 +125,10 @@ const router = createBrowserRouter([
           { path: '/dat-lai-mat-khau', element: <ResetPasswordPage /> },
           { path: '/gio-hang', element: <CartPage /> },
           { path: '/thanh-toan', element: <CheckoutPage /> },
-          { path: '/dat-hang-thanh-cong/:code', element: <OrderSuccessPage /> },
+          // Order pages (the order code is in the address) are never seen by Cloudflare Web Analytics: leaveAnalytics
+          { path: '/dat-hang-thanh-cong/:code', loader: leaveAnalytics, element: <OrderSuccessPage /> },
           { path: '/tra-cuu-don-hang', element: <OrderLookupPage /> },
-          { path: '/don-hang/:code', element: <TrackOrderPage /> },
+          { path: '/don-hang/:code', loader: leaveAnalytics, element: <TrackOrderPage /> },
           { path: '/xac-minh-email', element: <VerifyEmailPage /> },
           { path: '/dat-mat-khau', element: <AcceptInvitePage /> },
           { path: '/danh-muc/:slug', element: <ProductsPage /> },
@@ -146,7 +151,7 @@ const router = createBrowserRouter([
                 children: [
                   { index: true, element: <AccountInfoPage /> },
                   { path: 'don-hang', element: <MyOrdersPage /> },
-                  { path: 'don-hang/:code', element: <MyOrderDetailPage /> },
+                  { path: 'don-hang/:code', loader: leaveAnalytics, element: <MyOrderDetailPage /> },
                   { path: 'doi-mat-khau', element: <ChangePasswordPage /> },
                   { path: '*', element: <NotFoundPage /> },
                 ],
