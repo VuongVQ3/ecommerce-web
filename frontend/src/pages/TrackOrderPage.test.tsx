@@ -120,6 +120,28 @@ describe('TrackOrderPage', () => {
     expect(await screen.findByText('Đặt hàng thành công!')).toBeTruthy()
   })
 
+  it('shows the banner once when the page opened by a fresh load after checkout (no navigation state)', async () => {
+    vi.spyOn(api, 'trackOrder').mockResolvedValue(tracked)
+    sessionStorage.setItem('hatlanh_just_placed', `/don-hang/${CODE}`)
+    renderPage()
+    expect(await screen.findByText('Đặt hàng thành công!')).toBeTruthy()
+    await waitFor(() => expect(sessionStorage.getItem('hatlanh_just_placed')).toBeNull())
+    cleanup()
+
+    // Reload: no banner
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: CODE })
+    expect(screen.queryByText('Đặt hàng thành công!')).toBeNull()
+  })
+
+  it('no banner for another order than the one just placed', async () => {
+    vi.spyOn(api, 'trackOrder').mockResolvedValue(tracked)
+    sessionStorage.setItem('hatlanh_just_placed', '/don-hang/HL000000XXXX')
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: CODE })
+    expect(screen.queryByText('Đặt hàng thành công!')).toBeNull()
+  })
+
   it('explains how to look the order up when the link does not work', async () => {
     saveRecentOrder(CODE, TOKEN)
     vi.spyOn(api, 'trackOrder').mockRejectedValue(new ApiError('Không tìm thấy', 404, {}, 'ORDER_NOT_FOUND'))

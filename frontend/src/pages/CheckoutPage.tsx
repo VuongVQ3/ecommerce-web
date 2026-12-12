@@ -20,6 +20,7 @@ import { formatPrice } from '../lib/format'
 import { normalizePhone } from '../lib/phone'
 import { saveRecentOrder, trackingPath } from '../lib/recentOrders'
 import { loginUrl } from '../lib/redirect'
+import { markJustPlaced } from '../lib/useJustPlaced'
 import { PrivacyConsentLabel, PrivacyLink, TermsLink } from './AuthPages'
 import type { TrackOrderState } from './TrackOrderPage'
 
@@ -195,13 +196,16 @@ function CheckoutForm({ view, summary }: { view: CartView; summary?: ReactNode }
       if (order.accessToken) {
         // Guest: straight to the tracking page (reload-proof), and remember it in this browser
         saveRecentOrder(order.code, order.accessToken)
-        navigate(trackingPath(order.code, order.accessToken), { replace: true, state })
+        const path = trackingPath(order.code, order.accessToken)
+        markJustPlaced(path.split('?')[0])
+        navigate(path, { replace: true, state })
         return
       }
       // The server saved it to an account: the session cookie is valid even if this tab thought otherwise (signed
       // in from another tab). Ask again rather than sending the buyer to a page that needs a sign-in.
       const owner = user ?? (await refresh())
       if (owner) {
+        markJustPlaced(`/tai-khoan/don-hang/${order.code}`)
         navigate(`/tai-khoan/don-hang/${order.code}`, { replace: true, state })
       } else {
         const placed: PlacedOrderState = { placedCode: order.code }

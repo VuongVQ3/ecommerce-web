@@ -13,7 +13,11 @@ export const BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js'
 export const MARKER_START = '<!--cf-analytics-->'
 export const MARKER_END = '<!--/cf-analytics-->'
 
-/** Paths whose pages never carry the beacon; entering them from a page that has it reloads the page (see useNoAnalytics). */
+/**
+ * Paths whose pages never carry the beacon; entering them from a page that has it loads them afresh (lib/leaveAnalytics).
+ * The order pages (/don-hang/…, /tai-khoan/don-hang/…, /dat-hang-thanh-cong/…) are left out the same way: their address
+ * holds the order code.
+ */
 export const NO_ANALYTICS_PREFIXES = ['/admin', '/author'] as const
 
 /** The script element with its markers; '' (no beacon) for an empty token. Throws on anything but a Cloudflare token. */
