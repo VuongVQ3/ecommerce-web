@@ -24,6 +24,7 @@ import type { OrderSummary } from '../lib/adminApi'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { NewOrdersContext, newOrderToast, playNewOrderSound, useNewOrderPolling, useOrderSoundSetting } from './newOrders'
 import { BRAND, usePageMeta } from '../lib/usePageMeta'
+import { useNoAnalytics } from '../lib/useNoAnalytics'
 
 const ORDERS = '/admin/don-hang'
 
@@ -187,6 +188,8 @@ function NavDrawer({
  * are sent to the change-password page first.
  */
 export default function AdminLayout() {
+  // Not counted by Cloudflare Web Analytics (reloads once without the beacon when coming from the shop)
+  useNoAnalytics()
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const items = NAV.filter((n) => user && n.roles.includes(user.role))

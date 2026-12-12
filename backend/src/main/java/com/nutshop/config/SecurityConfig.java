@@ -123,7 +123,8 @@ public class SecurityConfig {
 			"/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password");
 
 	/**
-	 * Content-Security-Policy for the app: own scripts only, plus Cloudflare Turnstile and Google Sign-In; Google
+	 * Content-Security-Policy for the app: own scripts only, plus Cloudflare Turnstile, Google Sign-In and the Cloudflare
+	 * Web Analytics beacon (loaded from static.cloudflareinsights.com, reports to cloudflareinsights.com); Google
 	 * Fonts; product images from Cloudinary. JSON-LD blocks are data, not scripts, so they need no exception.
 	 * 'unsafe-inline' styles are needed by Google Sign-In's injected button styles.
 	 */
@@ -132,11 +133,11 @@ public class SecurityConfig {
 
 	static final String CONTENT_SECURITY_POLICY = String.join("; ",
 			"default-src 'self'",
-			"script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client",
+			"script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client https://static.cloudflareinsights.com",
 			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
 			"font-src 'self' https://fonts.gstatic.com",
 			"img-src 'self' data: https://res.cloudinary.com https://*.googleusercontent.com",
-			"connect-src 'self' https://accounts.google.com/gsi/",
+			"connect-src 'self' https://accounts.google.com/gsi/ https://cloudflareinsights.com",
 			"frame-src https://challenges.cloudflare.com https://accounts.google.com",
 			"object-src 'none'",
 			"base-uri 'self'",

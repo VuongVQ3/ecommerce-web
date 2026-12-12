@@ -169,8 +169,9 @@ function AccountMenu() {
           <Link role="menuitem" to="/tai-khoan/don-hang" className={menuItemClass}>
             Đơn hàng của tôi
           </Link>
+          {/* A full page load: the back office is served without the analytics beacon (lib/useNoAnalytics) */}
           {isStaff && (
-            <Link role="menuitem" to="/admin" className={menuItemClass}>
+            <Link role="menuitem" to="/admin" reloadDocument className={menuItemClass}>
               Trang quản trị
             </Link>
           )}
@@ -260,7 +261,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
                 Đơn hàng của tôi
               </NavLink>
               {isStaff && (
-                <NavLink to="/admin" className={drawerLinkClass} onClick={onClose}>
+                <NavLink to="/admin" reloadDocument className={drawerLinkClass} onClick={onClose}>
                   Trang quản trị
                 </NavLink>
               )}

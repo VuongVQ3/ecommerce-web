@@ -6,6 +6,7 @@ import { useFocusTrap } from '../lib/useFocusTrap'
 import { BRAND, usePageMeta } from '../lib/usePageMeta'
 import { AUTHOR_MODULES } from './authorModules'
 import { AuthorSessionProvider } from './AuthorSessionContext'
+import { useNoAnalytics } from '../lib/useNoAnalytics'
 
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/author', label: 'Tổng quan', icon: LayoutDashboard, end: true },
@@ -178,6 +179,8 @@ function AuthorShell() {
  * in indigo with its own title and label so it is never mistaken for the back office.
  */
 export default function AuthorLayout() {
+  // Not counted by Cloudflare Web Analytics (reloads once without the beacon when coming from the shop)
+  useNoAnalytics()
   const { user } = useAuth()
   const { pathname } = useLocation()
   if (user?.passwordChangeRequired) {

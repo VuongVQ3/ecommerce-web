@@ -14,6 +14,9 @@ COPY frontend/ ./
 # set your own site key as a build argument / Render env var before taking real customers.
 ARG VITE_TURNSTILE_SITE_KEY=1x00000000000000000000BB
 ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
+# Cloudflare Web Analytics site token (public). Default = the shop's; an empty build argument builds without the beacon.
+ARG VITE_CF_ANALYTICS_TOKEN=46518d9300ae46b0ba90b51f9f101b7e
+ENV VITE_CF_ANALYTICS_TOKEN=$VITE_CF_ANALYTICS_TOKEN
 RUN npm run build
 
 # ---- 2. Backend ----

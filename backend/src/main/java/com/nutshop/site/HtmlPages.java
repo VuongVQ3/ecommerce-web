@@ -1,5 +1,6 @@
 package com.nutshop.site;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -25,6 +26,10 @@ import java.time.Instant;
  * pages whose text matters to search engines (blog) write it there, and React replaces it when the app starts. Data
  * the app can start from without an API call goes into the head as {@code <script type="application/json"
  * id="initial-data">}. The file is read once. Without a frontend build (local dev, tests) a minimal page is used.
+ * <p>
+ * The production build puts the Cloudflare Web Analytics beacon before {@code </body>}, between
+ * {@code <!--cf-analytics-->…<!--/cf-analytics-->} (frontend/src/lib/cfAnalytics.ts): private pages (back office,
+ * CMS, account, secret links) are rendered without it ({@link #renderPrivate}).
  */
 @Component
 public class HtmlPages {
@@ -33,6 +38,8 @@ public class HtmlPages {
 	static final String END = "<!--/app-head-->";
 	static final String BODY_START = "<!--app-body-->";
 	static final String BODY_END = "<!--/app-body-->";
+	static final String ANALYTICS_START = "<!--cf-analytics-->";
+	static final String ANALYTICS_END = "<!--/cf-analytics-->";
 	private static final MediaType HTML_UTF8 = MediaType.parseMediaType("text/html;charset=UTF-8");
 	private static final String FALLBACK = """
 			<!doctype html>
@@ -54,12 +61,18 @@ public class HtmlPages {
 	private final String before;
 	private final String between;
 	private final String after;
+	/** {@link #after} without the analytics beacon */
+	private final String afterPrivate;
 
+	@Autowired
 	public HtmlPages(SiteProperties site, PageMetaService meta, JsonMapper json) {
+		this(site, meta, json, load(new ClassPathResource("/static/index.html")));
+	}
+
+	HtmlPages(SiteProperties site, PageMetaService meta, JsonMapper json, String template) {
 		this.site = site;
 		this.meta = meta;
 		this.json = json;
-		String template = load(new ClassPathResource("/static/index.html"));
 		int start = template.indexOf(START);
 		int end = template.indexOf(END);
 		if (start < 0 || end < start) {
@@ -73,11 +86,46 @@ public class HtmlPages {
 		this.before = template.substring(0, start);
 		this.between = template.substring(end + END.length(), bodyStart + BODY_START.length());
 		this.after = template.substring(bodyEnd);
+		this.afterPrivate = withoutAnalytics(after);
+		if (!withoutAnalytics(before + between).equals(before + between)) {
+			throw new IllegalStateException("The analytics beacon must come after #root in index.html");
+		}
+	}
+
+	/** Removes every {@code <!--cf-analytics-->…<!--/cf-analytics-->} block (with the line break before it). */
+	static String withoutAnalytics(String html) {
+		var out = new StringBuilder();
+		int from = 0;
+		int start;
+		while ((start = html.indexOf(ANALYTICS_START, from)) >= 0) {
+			int end = html.indexOf(ANALYTICS_END, start);
+			if (end < 0) {
+				throw new IllegalStateException("index.html: " + ANALYTICS_START + " without " + ANALYTICS_END);
+			}
+			int cut = start;
+			while (cut > from && (html.charAt(cut - 1) == ' ' || html.charAt(cut - 1) == '\t')) {
+				cut--;
+			}
+			if (cut > from && html.charAt(cut - 1) == '\n') {
+				cut--;
+			}
+			out.append(html, from, cut);
+			from = end + ANALYTICS_END.length();
+		}
+		return out.append(html, from, html.length()).toString();
 	}
 
 	/** HTML pages are never cached: a new deploy must be picked up immediately (assets have hashed names). */
 	public ResponseEntity<String> render(PageMeta page, HttpStatus status) {
 		return render(page, status, "", null);
+	}
+
+	/** A page that is not counted by Cloudflare Web Analytics: back office, CMS, account, secret links. */
+	public ResponseEntity<String> renderPrivate(PageMeta page, HttpStatus status) {
+		return ResponseEntity.status(status)
+			.contentType(HTML_UTF8)
+			.cacheControl(CacheControl.noCache())
+			.body(html(page, "", null, false));
 	}
 
 	/**
@@ -117,6 +165,10 @@ public class HtmlPages {
 	}
 
 	String html(PageMeta page, String body, Object initialData) {
+		return html(page, body, initialData, true);
+	}
+
+	String html(PageMeta page, String body, Object initialData, boolean analytics) {
 		String image = page.image() != null ? page.image() : meta.defaultImage();
 		String url = site.absolute(page.canonicalPath());
 		var head = new StringBuilder();
@@ -144,7 +196,8 @@ public class HtmlPages {
 				.append(jsonForScript(initialData))
 				.append("</script>\n");
 		}
-		return before + head.toString().stripTrailing() + between + (body == null ? "" : body) + after;
+		return before + head.toString().stripTrailing() + between + (body == null ? "" : body)
+				+ (analytics ? after : afterPrivate);
 	}
 
 	private static void tag(StringBuilder head, String attr, String key, String content) {

@@ -155,12 +155,13 @@ Hạt Lành, địa chỉ: Chung cư Đạt Gia - Số 43, đường Cây Keo, P
 - Quản lý tài khoản, đặt lại mật khẩu, chống gian lận và spam.
 
 #### 4. Cookie và lưu trữ trên trình duyệt
-Phiên đăng nhập dùng cookie bảo mật (httpOnly), trang web không đọc được bằng JavaScript. Giỏ hàng của khách chưa đăng nhập được lưu trong trình duyệt của bạn. Chúng tôi không dùng cookie quảng cáo.
+Phiên đăng nhập dùng cookie bảo mật (httpOnly), trang web không đọc được bằng JavaScript. Giỏ hàng của khách chưa đăng nhập được lưu trong trình duyệt của bạn. Chúng tôi không dùng cookie quảng cáo. Website dùng Cloudflare Web Analytics để thống kê lượt truy cập; công cụ này không dùng cookie và không thu thập thông tin nhận dạng cá nhân.
 
 #### 5. Bên thứ ba xử lý dữ liệu
 - Lưu trữ máy chủ và cơ sở dữ liệu: Render, Neon (máy chủ tại Singapore).
 - Lưu trữ ảnh sản phẩm: Cloudinary.
 - Gửi email: Resend. Chống bot ở form đăng ký: Cloudflare Turnstile. Đăng nhập Google: Google.
+- Thống kê truy cập: Cloudflare Web Analytics.
 - (Ghi chú nội bộ, KHÔNG đưa lên web: thông báo đơn hàng qua Telegram chỉ gồm mã đơn, tên và số lượng sản phẩm, tổng tiền và đường dẫn trang quản trị, không có tên, số điện thoại, địa chỉ của khách (notify/OrderTelegramAlerts), nên Telegram không được liệt kê ở đây. Nếu sau này gửi thêm thông tin khách qua Telegram, phải thêm lại dòng "Thông báo đơn hàng nội bộ: Telegram".)
 - Đơn vị vận chuyển (Giao Hàng Tiết Kiệm, Viettel Post, Giao Hàng Nhanh, Grab, XanhSM, Ahamove...) nhận tên, số điện thoại, địa chỉ để giao hàng.
 
@@ -207,6 +208,8 @@ Bạn có các quyền sau đối với dữ liệu cá nhân của mình:
 
 ## Lịch sử sửa đổi
 Mỗi lần sửa: đổi ngày "Cập nhật lần cuối" của trang đó (`UPDATED` trong frontend/src/lib/policyDates.ts). Chỉ khi khách phải đồng ý lại (Chính sách bảo mật, phần B của Điều khoản) mới đổi thêm `PolicyVersion.CURRENT` (backend/src/main/java/com/nutshop/site/PolicyVersion.java): đó là phiên bản lưu kèm sự đồng ý, tài khoản đã đồng ý bản cũ sẽ được hỏi lại khi đặt hàng.
+
+- **2026-12-12 (phần B):** Mục 4 (Cookie) thêm câu về Cloudflare Web Analytics (thống kê lượt truy cập, không cookie, không thu thập thông tin nhận dạng cá nhân); mục 5 (Bên thứ ba) thêm "Thống kê truy cập: Cloudflare Web Analytics". Chỉ đổi ngày của trang Điều khoản giao dịch chung; `PolicyVersion.CURRENT` giữ 2026-11-03: không thu thêm dữ liệu cá nhân nên không cần xin đồng ý lại. Beacon không chạy ở trang quản trị, Author, tài khoản và các link bí mật (xem docs/deploy.md).
 
 - **2026-12-09 (liên hệ):** Thêm gian hàng Shopee (https://shopee.vn/hatlanhstore; lúc đầu là link rút gọn https://vn.shp.ee/5d82abD4). Chỉ đổi ngày của trang Liên hệ; `PolicyVersion.CURRENT` giữ nguyên. Chính sách bảo mật phần B không đổi: Shopee chỉ là link ra ngoài, không nhận dữ liệu khách từ website.
 
